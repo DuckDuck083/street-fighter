@@ -39,6 +39,14 @@
       </div>
     </section>
 
+    <section id="death-screen" class="screen-card pause-card hidden">
+      <div class="eyebrow danger-label">CONTRACT FAILED</div>
+      <h2>Lights out.</h2>
+      <p class="lede">The alley got the better of you. Reset your stance and try the contract again.</p>
+      <button id="retry-button" class="primary-button">Retry contract</button>
+      <button id="death-exit-button" class="secondary-button">Exit to main menu</button>
+    </section>
+
     <section id="complete-screen" class="screen-card hidden">
       <div class="eyebrow">CONTRACT CLOSED</div>
       <h2>Clean work.</h2>
@@ -54,8 +62,10 @@
       <div class="contract-panel">
         <div class="panel-label">CURRENT JOB</div>
         <div id="contract-title">Clear the block</div>
+        <div class="level-line"><span>LEVEL <b id="level-value">1</b></span><span id="checkpoint-status">NO CHECKPOINT</span></div>
         <div class="progress-track"><div id="progress-bar"></div></div>
         <div id="contract-progress">Targets remaining: 4</div>
+        <div id="weapon-status">KNIFE // READY</div>
       </div>
       <div class="health-panel">
         <div class="panel-label">VITALS</div>
@@ -63,6 +73,7 @@
         <div class="health-track"><div id="health-bar"></div></div>
       </div>
       <div id="damage-vignette"></div>
+      <div id="slash-streak"></div>
       <div id="crosshair"><i></i><i></i><i></i><i></i><b></b></div>
       <div id="interaction-hint">Click to lock in</div>
       <div id="toast"></div>

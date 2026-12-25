@@ -24,6 +24,7 @@ h2 { font-size: 60px; }
 .secondary-button { margin: 10px 0 0; width: 100%; border: 1px solid rgba(255,255,255,.2); padding: 13px 18px; background: rgba(255,255,255,.06); color: var(--ink); font-family: inherit; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
 .secondary-button:hover { background: rgba(255,255,255,.13); }
 .pause-card { width: min(460px, calc(100vw - 32px)); }
+.danger-label { color: var(--red); }
 .settings-panel { margin-top: 18px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,.13); color: #b9bdbb; font-size: 12px; }
 .settings-panel label { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 14px; }
 .settings-panel input[type='range'] { accent-color: var(--red); width: 170px; }
@@ -40,6 +41,10 @@ h2 { font-size: 60px; }
 .contract-panel { left: 27px; top: 76px; width: 250px; }
 .health-panel { left: 27px; bottom: 27px; width: 220px; }
 .contract-panel > div:nth-child(2) { margin: 7px 0 12px; font-family: 'Barlow Condensed'; font-size: 21px; text-transform: uppercase; }
+.level-line { display: flex; justify-content: space-between; color: var(--gold); font-size: 10px; margin: -4px 0 12px; letter-spacing: .08em; }
+.level-line b { color: var(--ink); font-size: 14px; }
+#checkpoint-status { color: #7e8584; }
+#weapon-status { margin-top: 12px; color: #8fa7a8; font-size: 9px; letter-spacing: .08em; }
 #contract-progress { color: #a3a7a6; font-size: 10px; margin-top: 8px; }
 .progress-track, .health-track { height: 4px; width: 100%; background: rgba(255,255,255,.13); }
 #progress-bar { height: 100%; width: 0; background: var(--gold); transition: width .3s; }
@@ -48,6 +53,9 @@ h2 { font-size: 60px; }
 .health-unit { color: var(--red); font-size: 11px; }
 #health-bar { height: 100%; width: 100%; background: var(--red); transition: width .25s; }
 #crosshair { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; transform: translate(-50%,-50%); opacity: .9; }
+#slash-streak { position: absolute; left: 50%; top: 50%; width: 170px; height: 7px; transform: translate(-50%,-50%) rotate(-22deg) scaleX(.1); transform-origin: center; opacity: 0; background: linear-gradient(90deg, transparent, #f6f2d8 22%, #fff 50%, #e7483e 78%, transparent); filter: drop-shadow(0 0 9px #e7483e); pointer-events: none; }
+#slash-streak.show { animation: slashStreak .2s ease-out; }
+@keyframes slashStreak { 0% { opacity: 0; transform: translate(-50%,-50%) rotate(-22deg) scaleX(.1); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%,-50%) rotate(-22deg) scaleX(1.4); } }
 #crosshair i { position: absolute; background: rgba(255,255,255,.9); }
 #crosshair i:nth-child(1), #crosshair i:nth-child(3) { width: 2px; height: 7px; left: 10px; } #crosshair i:nth-child(1) { top: 0; } #crosshair i:nth-child(3) { bottom: 0; }
 #crosshair i:nth-child(2), #crosshair i:nth-child(4) { height: 2px; width: 7px; top: 10px; } #crosshair i:nth-child(2) { left: 0; } #crosshair i:nth-child(4) { right: 0; }
@@ -55,5 +63,9 @@ h2 { font-size: 60px; }
 #interaction-hint { position: absolute; left: 50%; bottom: 32px; transform: translateX(-50%); font-size: 10px; color: rgba(255,255,255,.55); letter-spacing: .1em; text-transform: uppercase; }
 #toast { position: absolute; left: 50%; top: 66%; transform: translateX(-50%); font-family: 'Barlow Condensed'; text-transform: uppercase; font-size: 27px; letter-spacing: .1em; color: var(--gold); opacity: 0; transition: opacity .2s; text-shadow: 0 2px 12px #000; }
 #toast.show { opacity: 1; }
-#damage-vignette { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 38%, rgba(206, 28, 23, .6)); opacity: 0; transition: opacity .1s; }
+#damage-vignette { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 38%, rgba(206, 28, 23, .72)); border: 0 solid rgba(255,46,36,.85); opacity: 0; pointer-events: none; transition: opacity .08s, border-width .08s; }
+#game-shell.damage-flash #damage-vignette { opacity: 1; border-width: 12px; }
+#game-shell.damage-flash #game-canvas { filter: saturate(1.25) contrast(1.08); }
+#game-shell.damage-tilt { animation: damageTilt .24s cubic-bezier(.2,.8,.4,1); }
+@keyframes damageTilt { 0% { transform: translate(0,0) rotate(0); } 18% { transform: translate(-7px,3px) rotate(-.5deg); } 42% { transform: translate(8px,-2px) rotate(.55deg); } 68% { transform: translate(-4px,1px) rotate(-.25deg); } 100% { transform: translate(0,0) rotate(0); } }
 @media (max-width: 600px) { .screen-card { padding: 30px 26px; } .contract-panel { left: 17px; top: 70px; } .health-panel { left: 17px; bottom: 17px; } .topbar { left: 17px; right: 17px; } }
