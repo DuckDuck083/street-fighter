@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Night Shift: Street Contract</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <main id="game-shell">
+    <canvas id="game-canvas"></canvas>
+
+    <section id="start-screen" class="screen-card">
+      <div class="eyebrow">FAMILY BUSINESS // NIGHT SHIFT</div>
+      <h1>Street Contract</h1>
+      <p class="lede">The alley is crawling with problems. Handle them quietly, collect your respect, and get back to the safehouse.</p>
+      <div class="briefing">
+        <span><b>W A S D</b> move</span><span><b>SPACE</b> jump</span><span><b>Mouse</b> look</span>
+        <span><b>LMB</b> slash</span><span><b>RMB</b> stab</span><span><b>ESC</b> release mouse</span>
+      </div>
+      <label class="difficulty-picker">DIFFICULTY
+        <select id="difficulty-select"><option value="easy">Easy</option><option value="made-man" selected>Made Man</option><option value="hit-squad">Hit Squad</option></select>
+      </label>
+      <button id="play-button" class="primary-button">Take the contract</button>
+      <p class="fine-print">Low-profile training build • no guns • no backup</p>
+    </section>
+
+    <section id="pause-screen" class="screen-card pause-card hidden">
+      <div class="eyebrow">NIGHT SHIFT // PAUSED</div>
+      <h2>Back alley menu</h2>
+      <p class="lede">The contract is waiting.</p>
+      <button id="resume-button" class="primary-button">Resume</button>
+      <button id="settings-button" class="secondary-button">Settings</button>
+      <button id="exit-button" class="secondary-button">Exit to main menu</button>
+      <div id="settings-panel" class="settings-panel hidden">
+        <div class="panel-label">SETTINGS</div>
+        <label>Mouse sensitivity <input id="sensitivity-slider" type="range" min="50" max="180" value="100"></label>
+        <label class="toggle-row"><input id="screen-shake-toggle" type="checkbox" checked> Hit feedback</label>
+      </div>
+    </section>
+
+    <section id="complete-screen" class="screen-card hidden">
+      <div class="eyebrow">CONTRACT CLOSED</div>
+      <h2>Clean work.</h2>
+      <p id="completion-copy" class="lede">The street is quiet again.</p>
+      <button id="next-button" class="primary-button">Start another contract</button>
+    </section>
+
+    <div id="hud" class="hidden">
+      <div class="topbar">
+        <div class="brand-mark"><span class="brand-dot"></span> NIGHT SHIFT</div>
+        <div class="contract-chip"><span class="chip-label">CONTRACT</span><span id="contract-number">01</span></div>
+      </div>
+      <div class="contract-panel">
+        <div class="panel-label">CURRENT JOB</div>
+        <div id="contract-title">Clear the block</div>
+        <div class="progress-track"><div id="progress-bar"></div></div>
+        <div id="contract-progress">Targets remaining: 4</div>
+      </div>
+      <div class="health-panel">
+        <div class="panel-label">VITALS</div>
+        <div class="health-row"><span id="health-value">100</span><span class="health-unit">HP</span></div>
+        <div class="health-track"><div id="health-bar"></div></div>
+      </div>
+      <div id="damage-vignette"></div>
+      <div id="crosshair"><i></i><i></i><i></i><i></i><b></b></div>
+      <div id="interaction-hint">Click to lock in</div>
+      <div id="toast"></div>
+    </div>
+  </main>
+  <script src="./three.min.js"></script>
+  <script src="./main.js"></script>
+</body>
+</html>
