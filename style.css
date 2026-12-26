@@ -21,6 +21,13 @@ h2 { font-size: 60px; }
 .primary-button:hover { filter: brightness(1.12); transform: translateY(-2px); }
 .primary-button:active { transform: translateY(4px); box-shadow: 0 3px 0 #9d2e2a; }
 .fine-print { color: #666d6e; font-size: 10px; margin: 28px 0 0; }
+.main-nav { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:22px; }
+.menu-button { border:1px solid rgba(255,255,255,.17); background:rgba(255,255,255,.045); color:#d4d8d5; padding:12px 10px; font:12px 'DM Mono',monospace; letter-spacing:.1em; text-transform:uppercase; cursor:pointer; transition:.15s ease; }
+.menu-button:hover { border-color:var(--gold); color:#fff; background:rgba(226,177,92,.12); transform:translateY(-2px); }
+.money-display { margin-top:18px; color:var(--gold); font-size:11px; letter-spacing:.14em; }.money-display b { color:#fff; font-size:20px; margin-left:8px; }
+.menu-panel { position:absolute; z-index:7; inset:7% 8%; padding:34px 42px; background:linear-gradient(145deg,rgba(20,25,26,.98),rgba(8,11,12,.98)); border:1px solid rgba(255,255,255,.16); box-shadow:0 20px 90px #000; overflow:auto; }
+.menu-panel-head { display:flex; justify-content:space-between; align-items:flex-start; border-bottom:1px solid rgba(255,255,255,.12); padding-bottom:18px; }.menu-panel h2 { margin:10px 0 0; font-size:54px; }.icon-button { background:transparent; border:0; color:#d9ddda; font-size:32px; cursor:pointer; }
+.menu-content { padding-top:22px; }.armory-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; }.weapon-card { background:rgba(255,255,255,.045); border:1px solid rgba(255,255,255,.13); padding:18px; min-height:158px; }.weapon-card.equipped { border-color:var(--gold); box-shadow:inset 3px 0 var(--gold); }.weapon-card h3 { margin:0 0 7px; font:26px 'Barlow Condensed'; text-transform:uppercase; }.weapon-meta { color:#aeb6b3; font-size:11px; line-height:1.7; }.weapon-price { color:var(--gold); margin:8px 0; font-size:13px; }.weapon-desc { color:#737c7c; font-size:11px; min-height:30px; }.weapon-card button { width:100%; margin-top:12px; padding:10px; border:1px solid rgba(255,255,255,.2); background:#1c2425; color:#fff; font:11px 'DM Mono'; cursor:pointer; }.weapon-card button:hover { background:var(--red); }.slot-label { color:var(--red); font-size:10px; letter-spacing:.14em; margin-bottom:7px; }.loadout-section { margin-bottom:22px; }.owned-tag { color:#7bd5a1; font-size:10px; text-transform:uppercase; }
 .secondary-button { margin: 10px 0 0; width: 100%; border: 1px solid rgba(255,255,255,.2); padding: 13px 18px; background: rgba(255,255,255,.06); color: var(--ink); font-family: inherit; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
 .secondary-button:hover { background: rgba(255,255,255,.13); }
 .pause-card { width: min(460px, calc(100vw - 32px)); }
@@ -33,6 +40,7 @@ h2 { font-size: 60px; }
 .hidden { display: none !important; }
 #hud { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
 .topbar { position: absolute; left: 27px; right: 27px; top: 24px; display: flex; justify-content: space-between; align-items: center; }
+.cash-chip { position:absolute; right:150px; top:0; border:1px solid rgba(226,177,92,.35); padding:9px 13px; background:rgba(14,18,19,.7); color:var(--gold); font-size:11px; }.cash-chip b { color:#fff; font-size:16px; margin-left:8px; }
 .brand-mark { font-size: 11px; letter-spacing: .18em; color: #d5d7d4; }
 .brand-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--red); margin-right: 9px; box-shadow: 0 0 14px var(--red); }
 .contract-chip { display: flex; gap: 13px; align-items: center; border: 1px solid rgba(255,255,255,.16); padding: 9px 13px; background: rgba(14,18,19,.56); }
