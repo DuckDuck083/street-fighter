@@ -22,7 +22,7 @@
         <select id="difficulty-select"><option value="easy">Easy</option><option value="made-man" selected>Made Man</option><option value="hit-squad">Hit Squad</option></select>
       </label>
       <button id="play-button" class="primary-button">Take the contract</button>
-      <div class="main-nav"><button class="menu-button" data-menu="loadout">Loadout</button><button class="menu-button" data-menu="shop">Shop</button><button class="menu-button" data-menu="inventory">Inventory</button><button class="menu-button" data-menu="settings">Settings</button></div>
+      <div class="main-nav"><button class="menu-button" data-menu="modes">Game Modes</button><button class="menu-button" data-menu="tutorial">Tutorial</button><button class="menu-button" data-menu="loadout">Loadout</button><button class="menu-button" data-menu="shop">Shop</button><button class="menu-button" data-menu="inventory">Inventory</button><button class="menu-button" data-menu="settings">Settings</button></div>
       <div class="money-display">CASH <b id="menu-money">$0</b></div>
       <p id="save-status" class="fine-print">Progress autosaves in this browser</p>
     </section>
@@ -32,7 +32,18 @@
       <div id="loadout-content" class="menu-content"></div>
       <div id="shop-content" class="menu-content hidden"></div>
       <div id="inventory-content" class="menu-content hidden"></div>
+      <div id="modes-content" class="menu-content hidden"></div>
+      <div id="tutorial-content" class="menu-content hidden"></div>
       <div id="settings-content" class="menu-content hidden"><div class="settings-panel always-open"><div class="panel-label">SETTINGS</div><label>Mouse sensitivity <input id="menu-sensitivity-slider" type="range" min="50" max="180" value="100"></label><label class="toggle-row"><input id="menu-screen-shake-toggle" type="checkbox" checked> Hit feedback</label></div></div>
+    </section>
+
+    <section id="tutorial-screen" class="screen-card hidden">
+      <div class="eyebrow">FIELD TRAINING // SAFEHOUSE</div>
+      <h2>Street School</h2>
+      <p class="lede">Learn the basics before taking a live contract.</p>
+      <div id="tutorial-step" class="tutorial-step"></div>
+      <button id="tutorial-next" class="primary-button">Next lesson</button>
+      <button id="tutorial-skip" class="secondary-button">Skip tutorial</button>
     </section>
 
     <section id="pause-screen" class="screen-card pause-card hidden">
@@ -68,8 +79,10 @@
       <div class="topbar">
         <div class="brand-mark"><span class="brand-dot"></span> NIGHT SHIFT</div>
       <div class="contract-chip"><span class="chip-label">CONTRACT</span><span id="contract-number">01</span></div>
+        <div class="contract-chip mode-chip"><span class="chip-label">MODE</span><span id="mode-value">ELIMINATION</span></div>
         <div class="cash-chip">CASH <b id="hud-money">$0</b></div>
       </div>
+      <div id="wave-panel" class="wave-panel hidden"><div class="panel-label">FIELD INTEL</div><div id="wave-title">WAVE 1</div><div id="wave-upcoming"></div><div id="wave-remaining"></div></div>
       <div class="contract-panel">
         <div class="panel-label">CURRENT JOB</div>
         <div id="contract-title">Clear the block</div>
