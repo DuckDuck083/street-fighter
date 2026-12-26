@@ -71,6 +71,13 @@ h2 { font-size: 60px; }
 #crosshair i:nth-child(1), #crosshair i:nth-child(3) { width: 3px; height: 10px; left: 13.5px; } #crosshair i:nth-child(1) { top: 0; } #crosshair i:nth-child(3) { bottom: 0; }
 #crosshair i:nth-child(2), #crosshair i:nth-child(4) { height: 3px; width: 10px; top: 13.5px; } #crosshair i:nth-child(2) { left: 0; } #crosshair i:nth-child(4) { right: 0; }
 #crosshair b { position: absolute; width: 5px; height: 5px; background: var(--red); left: 12.5px; top: 12.5px; border-radius: 50%; }
+#scope-overlay { position:absolute; inset:0; z-index:9; pointer-events:none; background:radial-gradient(circle, transparent 0 28%, rgba(0,0,0,.38) 29%, rgba(0,0,0,.88) 58%, rgba(0,0,0,.98) 100%); display:grid; place-items:center; }
+#scope-overlay.hidden { display:none; }
+.scope-reticle { width:min(48vw,520px); aspect-ratio:1; border:3px solid rgba(210,220,205,.82); border-radius:50%; position:relative; box-shadow:0 0 0 9999px rgba(0,0,0,.35), inset 0 0 18px rgba(0,0,0,.8); }
+.scope-reticle::before,.scope-reticle::after { content:""; position:absolute; background:#c9d6c7; opacity:.8; }
+.scope-reticle::before { width:100%; height:2px; top:50%; left:0; }
+.scope-reticle::after { height:100%; width:2px; left:50%; top:0; }
+#scope-overlay span { position:absolute; bottom:18%; color:#dfe8d9; font:700 12px/1 monospace; letter-spacing:.18em; text-shadow:0 2px 4px #000; }
 #interaction-hint { position: absolute; left: 50%; bottom: 32px; transform: translateX(-50%); font-size: 10px; color: rgba(255,255,255,.55); letter-spacing: .1em; text-transform: uppercase; }
 #toast { position: absolute; left: 50%; top: 66%; transform: translateX(-50%); font-family: 'Barlow Condensed'; text-transform: uppercase; font-size: 27px; letter-spacing: .1em; color: var(--gold); opacity: 0; transition: opacity .2s; text-shadow: 0 2px 12px #000; }
 #toast.show { opacity: 1; }
