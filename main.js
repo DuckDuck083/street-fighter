@@ -1,4 +1,8 @@
 const canvas = document.querySelector('#game-canvas');
+const streetFallback=document.querySelector('#street-fallback');
+const fallbackCtx=streetFallback.getContext('2d');
+function drawStreetFallback(){const w=streetFallback.width=innerWidth*devicePixelRatio,h=streetFallback.height=innerHeight*devicePixelRatio;fallbackCtx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);fallbackCtx.clearRect(0,0,innerWidth,innerHeight);const cx=innerWidth/2;fallbackCtx.fillStyle='rgba(38,58,63,.22)';fallbackCtx.fillRect(0,0,innerWidth,innerHeight);fallbackCtx.strokeStyle='rgba(226,177,92,.28)';fallbackCtx.lineWidth=2;fallbackCtx.beginPath();fallbackCtx.moveTo(cx-10,innerHeight);fallbackCtx.lineTo(cx-80,innerHeight*.55);fallbackCtx.lineTo(cx-170,innerHeight*.35);fallbackCtx.moveTo(cx+10,innerHeight);fallbackCtx.lineTo(cx+80,innerHeight*.55);fallbackCtx.lineTo(cx+170,innerHeight*.35);fallbackCtx.stroke();fallbackCtx.strokeStyle='rgba(231,72,62,.22)';for(let i=1;i<7;i++){const y=innerHeight*.5+i*i*innerHeight*.012;fallbackCtx.beginPath();fallbackCtx.moveTo(cx-70-i*22,y);fallbackCtx.lineTo(cx+70+i*22,y);fallbackCtx.stroke();}fallbackCtx.fillStyle='rgba(15,24,27,.5)';fallbackCtx.fillRect(0,innerHeight*.22,innerWidth*.18,innerHeight*.78);fallbackCtx.fillRect(innerWidth*.82,innerHeight*.22,innerWidth*.18,innerHeight*.78);}
+drawStreetFallback();
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x111719);
 scene.fog = new THREE.Fog(0x111719, 18, 52);
