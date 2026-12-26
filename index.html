@@ -22,7 +22,7 @@
         <select id="difficulty-select"><option value="easy">Easy</option><option value="made-man" selected>Made Man</option><option value="hit-squad">Hit Squad</option></select>
       </label>
       <button id="play-button" class="primary-button">Take the contract</button>
-      <p class="fine-print">Low-profile training build • no guns • no backup</p>
+      <p id="save-status" class="fine-print">Progress autosaves in this browser</p>
     </section>
 
     <section id="pause-screen" class="screen-card pause-card hidden">
@@ -77,6 +77,10 @@
       <div id="crosshair"><i></i><i></i><i></i><i></i><b></b></div>
       <div id="interaction-hint">Click to lock in</div>
       <div id="toast"></div>
+      <div id="resource-hud"><div class="resource-block"><span>STAMINA // CTRL SPRINT</span><div class="resource-track"><i id="stamina-bar"></i></div></div><div class="ammo-block"><span id="ammo-label">KNIFE READY</span><b id="ammo-count">—</b></div></div>
+      <div id="hotbar"><div id="slot-knife" class="hotbar-slot active"><b>1</b><span>KNIFE</span></div><div id="slot-pistol" class="hotbar-slot"><b>2</b><span>PISTOL</span></div></div>
+      <div id="resource-hud"><div class="resource-block"><span>STAMINA // CTRL SPRINT</span><div class="resource-track"><i id="stamina-bar"></i></div></div><div class="ammo-block"><span id="ammo-label">KNIFE READY</span><b id="ammo-count">—</b></div></div>
+      <div id="hotbar"><div id="slot-knife" class="hotbar-slot active"><b>1</b><span>KNIFE</span></div><div id="slot-pistol" class="hotbar-slot"><b>2</b><span>PISTOL</span></div></div>
     </div>
   </main>
   <script src="./three.min.js"></script>
