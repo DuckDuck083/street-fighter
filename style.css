@@ -114,3 +114,6 @@ h2 { font-size: 60px; }
 .tutorial-step { min-height:120px; padding:18px; border:1px solid rgba(255,255,255,.14); background:rgba(255,255,255,.04); color:#b9bdbb; line-height:1.7; font-size:13px; }
 .tutorial-step b { color:var(--gold); }
 @media (max-width: 800px) { .mode-chip { display:none; } .wave-panel { right:17px; top:70px; width:220px; } }
+.adrenaline-boost #game-canvas { filter: saturate(1.35) contrast(1.08); }
+.adrenaline-boost::after { content:'ADRENALINE // SPEED BOOST'; position:absolute; left:50%; top:17%; transform:translateX(-50%); z-index:18; color:#71ffe0; font:700 18px 'Barlow Condensed',sans-serif; letter-spacing:.16em; text-shadow:0 0 14px #16d7b5; pointer-events:none; animation:boostPulse .7s ease-in-out infinite alternate; }
+@keyframes boostPulse { from { opacity:.62; } to { opacity:1; } }
