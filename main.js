@@ -4,9 +4,10 @@ scene.background = new THREE.Color(0x111719);
 scene.fog = new THREE.Fog(0x111719, 18, 52);
 const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, .05, 100);
 camera.position.set(0, 1.65, 8);
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+let renderer;
+try{renderer=new THREE.WebGLRenderer({ canvas, antialias: true });}catch(error){canvas.style.background='#1b282d';const fallback=document.createElement('div');fallback.textContent='WEBGL UNAVAILABLE — TRY A HARD REFRESH';fallback.style.cssText='position:absolute;inset:0;display:grid;place-items:center;color:#f1f0ea;background:#1b282d;font:16px monospace;z-index:50';document.querySelector('#game-shell').appendChild(fallback);throw error;}
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6)); renderer.setSize(innerWidth, innerHeight); renderer.shadowMap.enabled = true;
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.35; renderer.setClearColor(0x1b282d,1);
 
 const clock = new THREE.Clock();
 const keys = {}; const enemies = []; const obstacles = []; const ammoPacks = []; const bloodBursts = [];
@@ -177,7 +178,7 @@ function updateModeAI(dt){const now=performance.now();for(const e of enemies){if
   for(const e of enemies){if(e.isTarget&&!e.dead){e.healthUI.children.forEach(s=>{if(s.material)s.material.color.set(0xffd34f);});}}if(defeated>=targetCount)completeContract();updateModeHUD();
 }
 function updateModeClock(dt){if(!started||activeMode!=='timed')return;modeTimer-=dt;const title=document.querySelector('#contract-title');if(title)title.textContent=`${modeDefs.timed.name} // ${Math.max(0,Math.ceil(modeTimer))}s`;if(modeTimer<=0&&!modeCompleteLock){toast('Time expired');player.dead=true;started=false;document.exitPointerLock?.();document.querySelector('#hud').classList.add('hidden');document.querySelector('#death-screen').classList.remove('hidden');}}
-let frameFaultShown=false;function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05);try{unstickEnemies();repairHealthBars();updateUtilityEffects();update(dt);updateModeAI(dt);updateModeClock(dt);resolvePlayerCollision();}catch(error){if(!frameFaultShown){frameFaultShown=true;console.error(error);toast('SYSTEM RECOVERED // RELOAD IF NEEDED');}}renderer.render(scene,camera);}
+let frameFaultShown=false;function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05);try{unstickEnemies();repairHealthBars();updateUtilityEffects();update(dt);updateModeAI(dt);updateModeClock(dt);resolvePlayerCollision();}catch(error){if(!frameFaultShown){frameFaultShown=true;console.error(error);toast('SYSTEM RECOVERED // RELOAD IF NEEDED');}}try{renderer.render(scene,camera);}catch(error){if(!frameFaultShown){frameFaultShown=true;console.error(error);canvas.style.background='#1b282d';toast('RENDER RECOVERED // TRY REFRESH');}}}
 scene.background=new THREE.Color(0x1b282d);scene.fog=new THREE.Fog(0x1b282d,22,58);scene.add(new THREE.AmbientLight(0x6e7f82,1.35));
 addNeighborhoodDecor();
 document.querySelectorAll('.menu-button').forEach(btn=>btn.onclick=()=>renderMenu(btn.dataset.menu));document.querySelector('#menu-close').onclick=closeMenu;

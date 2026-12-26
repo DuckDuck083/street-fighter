@@ -6,7 +6,7 @@ html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background:
 body { user-select: none; }
 #game-shell, #game-canvas { width: 100%; height: 100%; display: block; }
 #game-shell { position: relative; isolation: isolate; }
-#game-canvas { position: absolute; inset: 0; cursor: crosshair; }
+#game-canvas { position: absolute; inset: 0; cursor: crosshair; background: radial-gradient(circle at 50% 35%, #2a3c40 0%, #172327 58%, #0d1518 100%); }
 .screen-card { position: absolute; z-index: 5; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, calc(100vw - 32px)); padding: 38px 42px; background: linear-gradient(145deg, rgba(20,25,26,.97), rgba(11,14,15,.95)); border: 1px solid rgba(255,255,255,.16); box-shadow: 0 20px 80px rgba(0,0,0,.55), inset 0 1px rgba(255,255,255,.06); }
 .screen-card:before { content: ''; position: absolute; left: -1px; top: 26px; width: 3px; height: 84px; background: var(--red); }
 .eyebrow, .panel-label, .chip-label { color: var(--gold); letter-spacing: .17em; font-size: 11px; font-weight: 500; }
