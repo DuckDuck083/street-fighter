@@ -5,7 +5,6 @@
 html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #101416; color: var(--ink); font-family: 'DM Mono', monospace; }
 body { user-select: none; }
 #game-shell, #game-canvas { width: 100%; height: 100%; display: block; }
-#street-fallback { position:absolute; inset:0; width:100%; height:100%; z-index:1; pointer-events:none; opacity:.55; }
 #game-shell { position: relative; isolation: isolate; }
 #game-canvas { position: absolute; inset: 0; cursor: crosshair; background: radial-gradient(circle at 50% 35%, #2a3c40 0%, #172327 58%, #0d1518 100%); }
 .screen-card { position: absolute; z-index: 5; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, calc(100vw - 32px)); padding: 38px 42px; background: linear-gradient(145deg, rgba(20,25,26,.97), rgba(11,14,15,.95)); border: 1px solid rgba(255,255,255,.16); box-shadow: 0 20px 80px rgba(0,0,0,.55), inset 0 1px rgba(255,255,255,.06); }
