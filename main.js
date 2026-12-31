@@ -942,3 +942,27 @@ beginContract=function(){
   saveArmory();
   toast('MED PACK READY // PRESS 3');
 };
+
+// Final shop controller. Keep the shop list explicit and bind one reliable
+// click path so legacy menu handlers cannot double-charge or leave stale cards.
+const shopWeaponIds=['knife','pistol','revolver','smg','shotgun','sniper','switchblade','baseballbat','crowbar','brassknuckles','medpack','smoke','adrenaline','flashbang'];
+renderShop=function(){
+  const content=document.querySelector('#shop-content');
+  if(!content)return;
+  const cards=shopWeaponIds.filter(id=>weaponDefs[id]).map(id=>weaponCard(id,'buy')).join('');
+  content.innerHTML=`<div class="money-display">AVAILABLE CASH <b>$${Math.max(0,Number(money)||0)}</b></div><div class="armory-grid">${cards}</div>`;
+  content.querySelectorAll('[data-action="buy"]').forEach(btn=>{
+    btn.onclick=()=>{
+      const id=btn.dataset.weapon,w=weaponDefs[id];
+      if(!w){toast('SHOP ERROR // ITEM NOT FOUND');return;}
+      if(ownedWeapons[id]){toast(`${w.name} already owned`);return;}
+      if(!challengeReady(id)){toast(`LOCKED // ${challengeLabel(id)}`);return;}
+      const price=Math.max(0,Number(w.price)||0),cash=Math.max(0,Number(money)||0);
+      if(cash<price){toast(`NEED $${price-cash} MORE`);return;}
+      money=cash-price;ownedWeapons[id]=true;
+      if(w.slot==='utility')utilityUses[id]=Number(w.uses)||1;
+      else if(w.magazine)ammoState[id]={ammo:w.magazine,reserve:w.reserve||0};
+      saveLedger();updateHUD();toast(`${w.name} PURCHASED // ADDED TO LOCKER`);renderShop();
+    };
+  });
+};
