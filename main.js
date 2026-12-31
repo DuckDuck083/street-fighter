@@ -455,3 +455,93 @@ function animateImportedEnemyVisuals(dt){
   }
 }
 const assetAwareUpdate=update;update=function(dt){assetAwareUpdate(dt);animateImportedEnemyVisuals(dt);};
+
+// Final presentation polish: remove any legacy gun mesh that may have been
+// re-added by a later equip path, and put the imported weapon on the sight line.
+function isInsideLocalAsset(node,group){
+  let p=node;
+  while(p){if(p.userData&&p.userData.localAsset)return true;p=p.parent;}
+  return false;
+}
+function purgeLegacyWeaponOverlay(){
+  Object.values(weaponModels).forEach(group=>group.traverse(node=>{
+    if(node.isMesh&&node!==group.userData.flash&&!isInsideLocalAsset(node,group))node.visible=false;
+  }));
+}
+const polishedPresentation=updateFirstPersonPresentation;
+updateFirstPersonPresentation=function(dt){
+  purgeLegacyWeaponOverlay();
+  polishedPresentation(dt);
+  const gun=equippedSlot==='secondary'?weaponModels[weaponMode]:null;
+  if(gun&&aiming){
+    gun.position.lerp(new THREE.Vector3(0,-.32,-.92),Math.min(1,dt*18));
+    gun.rotation.x=THREE.MathUtils.damp(gun.rotation.x,-.02,18,dt);
+    gun.rotation.y=THREE.MathUtils.damp(gun.rotation.y,0,18,dt);
+    gun.rotation.z=THREE.MathUtils.damp(gun.rotation.z,0,18,dt);
+  }
+};
+
+// Make the knife read as a proper first-person combat blade instead of a tiny
+// placeholder: brighter steel, a guard, and a slightly closer presentation.
+knife.scale.setScalar(1.22);knife.position.set(.3,-.34,-.62);knife.rotation.set(-.3,-.18,.12);
+knife.traverse(node=>{if(node.isMesh&&node.material){node.material=Array.isArray(node.material)?node.material.map(m=>m.clone()):node.material.clone();const mats=Array.isArray(node.material)?node.material:[node.material];mats.forEach(m=>{if(m.color)m.color.set(m.color.getHex()===0x202328?0x171a1d:0xe4edf0);m.metalness=.86;m.roughness=.18;});}});
+const knifeGuard=new THREE.Mesh(new THREE.BoxGeometry(.24,.055,.07),new THREE.MeshStandardMaterial({color:0x9c7040,metalness:.7,roughness:.25}));knifeGuard.position.set(0,.08,0);knife.add(knifeGuard);
+const slashTrail=new THREE.Mesh(new THREE.PlaneGeometry(1.9,.14),new THREE.MeshBasicMaterial({color:0xf4fbff,transparent:true,opacity:0,depthTest:false,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending}));slashTrail.position.set(.02,-.08,-.9);slashTrail.rotation.set(0,0,-.28);slashTrail.renderOrder=40;camera.add(slashTrail);
+const slashTrailUpdate=updateFirstPersonPresentation;updateFirstPersonPresentation=function(dt){slashTrailUpdate(dt);const now=performance.now();if(player.attackUntil>now&&player.attackType==='slash'){const p=1-(player.attackUntil-now)/280;slashTrail.visible=true;slashTrail.material.opacity=Math.sin(Math.min(1,p)*Math.PI)*.82;slashTrail.scale.set(1+.45*Math.sin(Math.min(1,p)*Math.PI),1,1);}else{slashTrail.material.opacity=THREE.MathUtils.damp(slashTrail.material.opacity,0,20,dt);slashTrail.visible=slashTrail.material.opacity>.01;}};
+
+// Utilities now have readable gameplay feedback: an actual arm injection,
+// flash confusion, and a denser opaque smoke volume that breaks tracking.
+function markEnemiesConfused(duration,center,radius){
+  const until=performance.now()+duration;
+  for(const e of enemies){if(e.dead||e.group.position.distanceTo(center)>radius)continue;e.confusedUntil=until;e.confusedCenter=center.clone();e.confusedNext=0;e.attackAt=until;e.nextShot=until;}
+}
+const utilityWithEffects=useUtility;useUtility=function(){
+  const id=loadout.utility,before=utilityUses[id]??0;
+  utilityWithEffects();
+  if(before<=0)return;
+  const now=performance.now(),model=utilityModels[id];
+  if(id==='adrenaline'&&model){
+    model.visible=true;model.position.set(.28,-.34,-.72);model.rotation.set(-.4,-.1,.12);
+    if(!model.userData.needle){const needle=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.32,6),new THREE.MeshStandardMaterial({color:0xc9d3d5,metalness:.8,roughness:.2}));needle.rotation.z=Math.PI/2;needle.position.set(.17,-.04,-.08);model.add(needle);model.userData.needle=needle;}
+    const startedAt=now,animate=()=>{if(!started||performance.now()-startedAt>900){model.visible=false;return;}const p=Math.min(1,(performance.now()-startedAt)/900);model.position.x=.28+Math.sin(p*Math.PI)*.12;model.position.y=-.34+Math.sin(p*Math.PI)*.13;model.rotation.z=.12-Math.sin(p*Math.PI)*.7;model.userData.needle.position.z=-.08+Math.sin(p*Math.PI)*.12;requestAnimationFrame(animate);};requestAnimationFrame(animate);toast('ADRENALINE // INJECTING');
+  }else if(id==='flashbang'){
+    markEnemiesConfused(4200,camera.position,14);toast('FLASHBANG // ENEMIES DISORIENTED');
+  }else if(id==='smoke'){
+    const material=new THREE.MeshBasicMaterial({color:0x9aa5a5,transparent:true,opacity:.82,depthWrite:false});const cloud=new THREE.Group();cloud.material=material;cloud.position.copy(camera.position);cloud.position.y=.95;
+    [[0,0,0,1.5],[1.1,.15,.2,1.05],[-1.0,.1,-.2,1.1],[.25,.7,.25,1.15],[-.35,-.25,.75,.95]].forEach(([x,y,z,s])=>{const puff=new THREE.Mesh(new THREE.SphereGeometry(1.1,12,8),material);puff.position.set(x,y,z);puff.scale.setScalar(s);cloud.add(puff);});scene.add(cloud);utilityEffects.push({mesh:cloud,until:now+6000,smoke:true});markEnemiesConfused(6000,cloud.position,7.5);toast('SMOKE OUT // TRACKING BROKEN');
+  }
+};
+const utilityEffectsUpdate=updateUtilityEffects;updateUtilityEffects=function(){
+  utilityEffectsUpdate();
+  const now=performance.now();for(const fx of utilityEffects){if(fx.smoke&&fx.mesh.material){fx.mesh.material.opacity=.68+.1*Math.sin(now*.003);fx.mesh.scale.setScalar(1+.08*Math.sin(now*.002));}}
+};
+const aiWithConfusion=updateModeAI;updateModeAI=function(dt){
+  aiWithConfusion(dt);const now=performance.now();
+  for(const e of enemies){if(e.dead||!e.confusedUntil||e.confusedUntil<=now)continue;e.attackAt=e.confusedUntil;e.nextShot=e.confusedUntil;const angle=now*.0013+e.phase;const step=dt*(e.aiKind==='ranged'?1.1:.8);const nx=e.group.position.x+Math.cos(angle)*step,nz=e.group.position.z+Math.sin(angle)*step;if(!blockedAt(nx,nz,.45)){e.group.position.x=nx;e.group.position.z=nz;}}
+};
+
+// A new run always starts healthy, including Play/Next Contract after returning
+// to the menu. This also clears leftover movement/recoil state from the prior run.
+const cleanStartGame=startGame;startGame=function(){
+  player.health=100;player.dead=false;player.velocity.set(0,0,0);player.stamina=100;adrenalineUntil=0;
+  cleanStartGame();updateHUD();
+};
+
+function ensureMuzzleFlash(group){
+  if(!group)return;
+  if(!group.userData.flash){
+    const flash=new THREE.Mesh(new THREE.ConeGeometry(.12,.34,8),new THREE.MeshBasicMaterial({color:0xffe7a0,transparent:true,opacity:.98,depthTest:false}));
+    flash.rotation.x=-Math.PI/2;flash.position.set(0,.1,-1.12);flash.visible=false;group.userData.flash=flash;group.add(flash);
+  }
+  if(!group.userData.flashLight){const light=new THREE.PointLight(0xffa52f,0,2.8);light.position.set(0,.1,-1.05);group.userData.flashLight=light;group.add(light);}
+}
+Object.values(weaponModels).forEach(ensureMuzzleFlash);
+function flashEveryFirearm(group){
+  if(!group)return;ensureMuzzleFlash(group);const flash=group.userData.flash,light=group.userData.flashLight;
+  flash.visible=true;flash.scale.setScalar(.9+Math.random()*.45);flash.rotation.z=Math.random()*Math.PI;light.intensity=4.5;
+  setTimeout(()=>{flash.visible=false;flash.scale.setScalar(1);light.intensity=0;},75);
+}
+const firearmWithFlash=fireSelectedGun;fireSelectedGun=function(){
+  const before=ammo,gun=weaponModels[weaponMode],def=weaponDefs[weaponMode];firearmWithFlash();
+  if(equippedSlot==='secondary'&&def?.slot==='secondary'&&before>0&&ammo===before-1)flashEveryFirearm(gun);
+};
