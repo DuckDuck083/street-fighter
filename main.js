@@ -860,6 +860,48 @@ function addAlleyCleanup(){
 }
 addAlleyCleanup();
 
+// Final low-poly art pass: add readable silhouettes and remove the “debug
+// block” feeling without changing collision or combat hitboxes.
+function finishEnemySilhouette(e){
+  if(!e||e.visualPolish)return;e.visualPolish=true;
+  const jacket=new THREE.Mesh(new THREE.BoxGeometry(.34,.5,.035),new THREE.MeshStandardMaterial({color:e.spec?.color||0x563c3b,roughness:.72}));
+  jacket.position.set(0,.88,-.245);e.group.add(jacket);
+  const collarMat=new THREE.MeshStandardMaterial({color:0xd1c1a2,roughness:.8});
+  const collarL=new THREE.Mesh(new THREE.BoxGeometry(.06,.2,.035),collarMat),collarR=collarL.clone();
+  collarL.position.set(-.08,1.16,-.27);collarR.position.set(.08,1.16,-.27);collarL.rotation.z=-.35;collarR.rotation.z=.35;e.group.add(collarL,collarR);
+  const shoeMat=new THREE.MeshStandardMaterial({color:0x101417,roughness:.92});
+  for(const x of [-.18,.18]){const shoe=new THREE.Mesh(new THREE.BoxGeometry(.24,.1,.38),shoeMat);shoe.position.set(x,-.23,-.07);e.group.add(shoe);}
+  if(e.role==='officer'||e.role==='detective'||e.role==='federal'){
+    const badge=new THREE.Mesh(new THREE.CircleGeometry(.055,8),new THREE.MeshStandardMaterial({color:0xe2b84e,metalness:.6,roughness:.25}));badge.rotation.x=-Math.PI/2;badge.position.set(.1,.92,-.275);e.group.add(badge);
+  }
+}
+const polishedSpawnEnemy=spawnEnemy;
+spawnEnemy=function(...args){polishedSpawnEnemy(...args);finishEnemySilhouette(enemies[enemies.length-1]);};
+
+function finishWeaponModels(){
+  for(const model of Object.values(weaponModels)){if(!model)continue;model.traverse(node=>{if(!node.isMesh||!node.material)return;node.castShadow=true;node.receiveShadow=true;node.material.roughness=Math.min(node.material.roughness??.7,.82);});}
+  const pistolModel=weaponModels.pistol;
+  if(pistolModel){
+    const sight=new THREE.Mesh(new THREE.BoxGeometry(.045,.035,.09),new THREE.MeshStandardMaterial({color:0xc6a04d,metalness:.5,roughness:.3}));
+    sight.position.set(0,.18,-.46);pistolModel.add(sight);
+  }
+}
+finishWeaponModels();
+
+function finishAlleyFacades(){
+  const frameMat=new THREE.MeshStandardMaterial({color:0x252d30,metalness:.25,roughness:.7});
+  const glassMat=new THREE.MeshStandardMaterial({color:0x6b9ba0,emissive:0x172d31,emissiveIntensity:.45,metalness:.15,roughness:.22});
+  const warmMat=new THREE.MeshBasicMaterial({color:0xffbc62});
+  [[-23.36,16],[-23.36,0],[-23.36,-17],[-23.36,-42],[23.36,10],[23.36,-5],[23.36,-25],[23.36,-44]].forEach(([x,z],i)=>{
+    const window=box(.06,1.25,1.7,glassMat,x,3.05,z);window.userData.streetProp=true;
+    box(.08,1.38,.08,frameMat,x+(x<0?.01:-.01),3.05,z-.88);box(.08,1.38,.08,frameMat,x+(x<0?.01:-.01),3.05,z+.88);
+    box(.08,.08,1.85,frameMat,x+(x<0?.01:-.01),3.72,z);box(.08,.08,1.85,frameMat,x+(x<0?.01:-.01),2.38,z);
+    if(i%2===0){const glow=box(.04,.12,.7,warmMat,x+(x<0?.03:-.03),2.55,z);glow.userData.streetProp=true;}
+  });
+  scene.fog.color.set(0x263338);scene.background.set(0x263338);renderer.toneMappingExposure=1.18;
+}
+finishAlleyFacades();
+
 // Make number keys authoritative after all legacy key handlers have run.
 addEventListener('keydown',e=>{
   if(e.code==='Digit1'){equipWeapon(loadout.primary||'knife');}
