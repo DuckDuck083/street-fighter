@@ -520,6 +520,64 @@ const aiWithConfusion=updateModeAI;updateModeAI=function(dt){
   for(const e of enemies){if(e.dead||!e.confusedUntil||e.confusedUntil<=now)continue;e.attackAt=e.confusedUntil;e.nextShot=e.confusedUntil;const angle=now*.0013+e.phase;const step=dt*(e.aiKind==='ranged'?1.1:.8);const nx=e.group.position.x+Math.cos(angle)*step,nz=e.group.position.z+Math.sin(angle)*step;if(!blockedAt(nx,nz,.45)){e.group.position.x=nx;e.group.position.z=nz;}}
 };
 
+// Ledger progression: challenges unlock the right to buy an item; they never
+// grant the item for free. Existing owned items remain owned for compatibility.
+const weaponChallenges={
+  knife:{immediate:true},
+  pistol:{immediate:true},
+  medpack:{immediate:true},
+  revolver:{stat:'pistolKills',goal:10,text:'Get 10 eliminations with the rusty pistol.'},
+  smg:{stat:'smgKills',goal:18,text:'Get 18 eliminations with the SMG.'},
+  shotgun:{stat:'closeRangeKills',goal:8,text:'Get 8 close-range eliminations within 7m.'},
+  sniper:{stat:'longRangeKills',goal:6,text:'Get 6 long-range eliminations beyond 18m.'},
+  switchblade:{stat:'meleeKills',goal:12,text:'Complete 12 eliminations with melee attacks.'},
+  baseballbat:{stat:'batHits',goal:10,text:'Knock back 10 enemies with the baseball bat.'},
+  crowbar:{stat:'meleeKills',goal:16,text:'Complete 16 eliminations with melee attacks.'},
+  brassknuckles:{stat:'knuckleKills',goal:12,text:'Get 12 eliminations with brass knuckles.'},
+  smoke:{stat:'contractsCompleted',goal:2,text:'Complete 2 contracts.'},
+  adrenaline:{stat:'contractsCompleted',goal:3,text:'Complete 3 contracts.'},
+  flashbang:{stat:'contractsCompleted',goal:2,text:'Complete 2 contracts.'}
+};
+const ledgerStats={totalKills:0,pistolKills:0,smgKills:0,closeRangeKills:0,longRangeKills:0,meleeKills:0,batHits:0,knuckleKills:0,contractsCompleted:0,wavesCompleted:0};
+let ledgerChallenges={};
+try{
+  const savedLedger=JSON.parse(localStorage.getItem(saveKey)||'null');
+  if(savedLedger?.ledgerStats)Object.keys(ledgerStats).forEach(key=>{ledgerStats[key]=Math.max(0,Number(savedLedger.ledgerStats[key])||0);});
+  if(savedLedger?.ledgerChallenges)ledgerChallenges={...savedLedger.ledgerChallenges};
+}catch{}
+Object.assign(weaponDefs,{revolver:{price:450},smg:{price:1100},shotgun:{price:1500},sniper:{price:2400},smoke:{price:350},adrenaline:{price:500},flashbang:{price:450},switchblade:{price:700},baseballbat:{price:900},crowbar:{price:600},brassknuckles:{price:800}});
+function challengeProgress(id){const c=weaponChallenges[id];return c?.immediate?1:Math.min(c?.goal||1,ledgerStats[c?.stat]||0);}
+function challengeReady(id){const c=weaponChallenges[id];return Boolean(!c||c.immediate||ownedWeapons[id]||challengeProgress(id)>=c.goal||ledgerChallenges[id]);}
+function challengeLabel(id){const c=weaponChallenges[id];if(!c||c.immediate)return 'AVAILABLE NOW';const progress=challengeProgress(id);return `${c.text} ${progress}/${c.goal}`;}
+function saveLedger(){try{localStorage.setItem(saveKey,JSON.stringify({level:contractIndex+1,difficulty,money,ownedWeapons,loadout,ammoState,utilityUses,ledgerStats,ledgerChallenges,savedAt:Date.now()}));}catch{}}
+function announceCompletedChallenges(){
+  for(const [id,c] of Object.entries(weaponChallenges)){if(c.immediate||ledgerChallenges[id]||!c.goal)continue;if(challengeProgress(id)>=c.goal){ledgerChallenges[id]=true;toast(`CHALLENGE COMPLETE // ${weaponDefs[id].name} AVAILABLE IN SHOP`);}}
+}
+function recordLedgerKills(weaponId,deadBefore){
+  const newKills=enemies.filter(e=>e.dead&&!deadBefore.has(e));if(!newKills.length)return;
+  const def=weaponDefs[weaponId];if(!def)return;
+  ledgerStats.totalKills+=newKills.length;
+  if(weaponId==='pistol')ledgerStats.pistolKills+=newKills.length;
+  if(weaponId==='smg')ledgerStats.smgKills+=newKills.length;
+  if(def.slot==='primary'){ledgerStats.meleeKills+=newKills.length;if(weaponId==='brassknuckles')ledgerStats.knuckleKills+=newKills.length;}
+  for(const enemy of newKills){const distance=enemy.group.position.distanceTo(camera.position);if(weaponId==='shotgun'&&distance<=7)ledgerStats.closeRangeKills++;if(weaponId==='sniper'&&distance>=18)ledgerStats.longRangeKills++;}
+  announceCompletedChallenges();saveLedger();
+}
+const ledgerHitScan=hitScan;hitScan=function(type){const weaponId=weaponMode;const deadBefore=new Set(enemies.filter(e=>e.dead));const healthBefore=new Map(enemies.filter(e=>!e.dead).map(e=>[e,e.health]));ledgerHitScan(type);if(weaponId==='baseballbat'){for(const [enemy,health] of healthBefore){if(enemy.health<health){ledgerStats.batHits++;const away=enemy.group.position.clone().sub(camera.position);away.y=0;if(away.lengthSq())enemy.group.position.addScaledVector(away.normalize(),.28);}}}recordLedgerKills(weaponId,deadBefore);};
+const ledgerSniperScan=sniperPenetrationScan;sniperPenetrationScan=function(){const deadBefore=new Set(enemies.filter(e=>e.dead));ledgerSniperScan();recordLedgerKills('sniper',deadBefore);};
+const ledgerCompleteContract=completeContract;completeContract=function(){const wasStarted=started;ledgerCompleteContract();if(wasStarted){ledgerStats.contractsCompleted++;if(activeMode==='survival')ledgerStats.wavesCompleted++;announceCompletedChallenges();saveLedger();}};
+
+function ledgerWeaponCard(id,action){
+  const w=weaponDefs[id],owned=!!ownedWeapons[id],equipped=Object.values(loadout).includes(id),ready=challengeReady(id),c=weaponChallenges[id];
+  const meta=w.slot==='utility'?`USES ${utilityUses[id]??w.uses}`:`DMG ${w.damage}${w.headDamage?` / HEAD ${w.headDamage}`:''} &nbsp; RATE ${w.fireRate}ms${w.magazine?`<br>MAG ${w.magazine} / RANGE ${w.range}`:''}`;
+  const status=owned?'OWNED':ready?'UNLOCKED // PURCHASE REQUIRED':'LOCKED // CHALLENGE REQUIRED';
+  const button=owned?(equipped?'EQUIPPED':'EQUIP'):ready?'BUY':'LOCKED';
+  return `<article class="weapon-card ${equipped?'equipped':''} ${!ready&&!owned?'locked-card':''}"><div class="slot-label">${w.slot==='primary'?'MELEE':w.slot.toUpperCase()}</div><h3>${w.name}</h3><div class="weapon-meta">${meta}</div><div class="weapon-price">${owned?'<span class="owned-tag">OWNED</span>':`$${w.price}`}</div><div class="weapon-desc">${w.description}</div><div class="challenge-status">${status}</div><div class="challenge-progress">${challengeLabel(id)}</div><button data-action="${action}" data-weapon="${id}" ${!owned&&!ready?'disabled':''}>${button}</button></article>`;
+}
+weaponCard=ledgerWeaponCard;
+bindArmoryButtons=function(){document.querySelectorAll('[data-action]').forEach(btn=>btn.onclick=()=>{const id=btn.dataset.weapon;if(btn.dataset.action==='buy'){const w=weaponDefs[id];if(!challengeReady(id)){toast(`LOCKED // ${challengeLabel(id)}`);return;}if(ownedWeapons[id]){toast('Already owned');return;}if(money<w.price){toast(`Need $${w.price-money} more`);return;}money-=w.price;ownedWeapons[id]=true;if(w.slot==='utility')utilityUses[id]=w.uses;else if(w.magazine)ammoState[id]={ammo:w.magazine,reserve:w.reserve};saveLedger();updateHUD();toast(`${w.name} purchased // added to locker`);renderShop();}else{const slot=weaponDefs[id].slot;loadout[slot]=id;saveLedger();toast(`${weaponDefs[id].name} assigned to ${slot}`);renderLoadout();}});};
+const ledgerRenderShop=renderShop;renderShop=function(){ledgerRenderShop();document.querySelectorAll('[data-action]').forEach(btn=>{if(btn.disabled)btn.title='Complete the challenge shown above first';});};
+
 // A new run always starts healthy, including Play/Next Contract after returning
 // to the menu. This also clears leftover movement/recoil state from the prior run.
 const cleanStartGame=startGame;startGame=function(){
