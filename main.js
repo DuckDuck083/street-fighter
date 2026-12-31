@@ -588,16 +588,16 @@ const weaponChallenges={
   knife:{immediate:true},
   pistol:{immediate:true},
   medpack:{immediate:true},
-  revolver:{stat:'pistolKills',goal:10,text:'Get 10 eliminations with the rusty pistol.'},
+  revolver:{immediate:true},
   smg:{stat:'smgKills',goal:18,text:'Get 18 eliminations with the SMG.'},
   shotgun:{stat:'closeRangeKills',goal:8,text:'Get 8 close-range eliminations within 7m.'},
   sniper:{stat:'longRangeKills',goal:6,text:'Get 6 long-range eliminations beyond 18m.'},
   switchblade:{stat:'meleeKills',goal:12,text:'Complete 12 eliminations with melee attacks.'},
-  baseballbat:{stat:'batHits',goal:10,text:'Knock back 10 enemies with the baseball bat.'},
+  baseballbat:{immediate:true},
   crowbar:{stat:'meleeKills',goal:16,text:'Complete 16 eliminations with melee attacks.'},
   brassknuckles:{stat:'knuckleKills',goal:12,text:'Get 12 eliminations with brass knuckles.'},
   smoke:{stat:'contractsCompleted',goal:2,text:'Complete 2 contracts.'},
-  adrenaline:{stat:'contractsCompleted',goal:3,text:'Complete 3 contracts.'},
+  adrenaline:{immediate:true},
   flashbang:{stat:'contractsCompleted',goal:2,text:'Complete 2 contracts.'}
 };
 const ledgerStats={totalKills:0,pistolKills:0,smgKills:0,closeRangeKills:0,longRangeKills:0,meleeKills:0,batHits:0,knuckleKills:0,contractsCompleted:0,wavesCompleted:0};
