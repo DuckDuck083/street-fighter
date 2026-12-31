@@ -122,8 +122,7 @@ function update(dt) { if(!started||paused)return; const forward=new THREE.Vector
 document.querySelectorAll('.menu-button').forEach(btn=>btn.onclick=()=>renderMenu(btn.dataset.menu));document.querySelector('#menu-close').onclick=closeMenu;document.querySelector('#menu-sensitivity-slider').oninput=e=>sensitivity=Number(e.target.value)/100000;document.querySelector('#menu-screen-shake-toggle').onchange=e=>feedback=e.target.checked;
 document.querySelector('#play-button').addEventListener('click',()=>setTimeout(()=>equipWeapon(loadout.primary),0));document.querySelector('#next-button').addEventListener('click',()=>setTimeout(()=>equipWeapon(loadout.primary),0));
 addEventListener('keydown',e=>{if(e.code==='Digit1')selectSlot('primary');if(e.code==='Digit2')selectSlot('secondary');if(e.code==='Digit3')selectSlot('utility');if(e.code==='KeyR'&&weaponMode!=='knife')reloadPistol();});
-addEventListener('mousedown',e=>{if(e.button===0&&started&&!paused&&equippedSlot==='secondary'&&weaponDefs[weaponMode]?.slot==='secondary')fireSelectedGun();});
-addEventListener('mousedown',e=>{if(e.button===0&&started&&!paused&&equippedSlot==='utility')useUtility();});
+// Gun and utility clicks are routed by the final input router below.
 function attack(type){const now=performance.now();if(equippedSlot!=='primary'||weaponMode!=='knife'||!started||paused||player.dead||player.attackUntil>now||now<player.attackCooldown)return;player.attackType=type==='slash'?'slash':'jab';player.attackUntil=now+(type==='jab'?310:330);player.attackCooldown=now+(type==='jab'?760:340);sound('swing');}
 function reloadPistol(){const def=weaponDefs[weaponMode];if(!def||def.slot==='melee'||reloading)return;const state=ammoState[weaponMode]||(ammoState[weaponMode]={ammo:def.magazine,reserve:def.reserve});if(state.ammo>=def.magazine||state.reserve<=0)return;reloading=true;toast('Reloading '+def.name);updateHUD();setTimeout(()=>{const load=Math.min(def.magazine-state.ammo,state.reserve);state.ammo+=load;state.reserve-=load;ammo=state.ammo;reserveAmmo=state.reserve;reloading=false;saveArmory();updateHUD();},def.reload);}
 function updateHUD(){document.querySelector('#health-value').textContent=Math.max(0,Math.ceil(player.health));document.querySelector('#health-bar').style.width=Math.max(0,player.health)+'%';document.querySelector('#contract-progress').textContent=`Targets remaining: ${targetCount-defeated}`;document.querySelector('#progress-bar').style.width=(defeated/targetCount*100)+'%';document.querySelector('#stamina-bar').style.width=player.stamina+'%';const utility=loadout.utility;document.querySelector('#ammo-label').textContent=equippedSlot==='utility'?weaponDefs[utility].name.toUpperCase():(weaponMode==='knife'?'KNIFE READY':(reloading?'RELOADING':weaponDefs[weaponMode]?.name.toUpperCase()||'WEAPON'));document.querySelector('#ammo-count').textContent=equippedSlot==='utility'?`${utilityUses[utility]??0} USES`:weaponMode==='knife'?'—':`${ammo} / ${reserveAmmo}`;document.querySelector('#hud-money').textContent=`$${money}`;document.querySelector('#menu-money').textContent=`$${money}`;[['primary','slot-primary'],['secondary','slot-secondary'],['utility','slot-utility']].forEach(([slot,id])=>{const el=document.querySelector(`#${id}`);if(el){el.classList.toggle('active',equippedSlot===slot);el.querySelector('span').textContent=weaponDefs[loadout[slot]]?.name.toUpperCase()||'EMPTY';}});}
@@ -796,6 +795,18 @@ updateModeAI=function(dt){
   if(!started||paused)return;const now=performance.now();
   for(const e of enemies){if(e.dead){e.group.visible=false;continue;}if(e.friendly)continue;const dx=camera.position.x-e.group.position.x,dz=camera.position.z-e.group.position.z;const dist=Math.hypot(dx,dz);if(dist>1.5){const inv=1/Math.max(dist,.001);const speed=difficulty.enemySpeed*(e.type==='tank'?.82:e.role==='hitman'?1.15:1);const nx=e.group.position.x+dx*inv*speed*dt,nz=e.group.position.z+dz*inv*speed*dt;if(!blockedAt(nx,nz,.42)){e.group.position.x=nx;e.group.position.z=nz;}else if(!blockedAt(nx,e.group.position.z,.42))e.group.position.x=nx;else if(!blockedAt(e.group.position.x,nz,.42))e.group.position.z=nz;e.group.rotation.y=Math.atan2(dx,dz);}else if(now>e.attackAt){e.attackAt=now+1250;takeDamage((e.spec?.damage||difficulty.enemyDamage)*.55);}}
 };
+
+addEventListener('mousedown',e=>{
+  if(!started||paused||player.dead)return;
+  if(e.button===0){
+    if(equippedSlot==='secondary')fireSelectedGun();
+    else if(equippedSlot==='utility')useUtility();
+    else if(equippedSlot==='primary')attack('slash');
+  }else if(e.button===2){
+    if(equippedSlot==='secondary')setAiming(weaponMode==='sniper'?!aiming:true);
+    else if(equippedSlot==='primary')attack('jab');
+  }
+});
 
 // Make number keys authoritative after all legacy key handlers have run.
 addEventListener('keydown',e=>{
