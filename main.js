@@ -684,6 +684,33 @@ const firearmWithFlash=fireSelectedGun;fireSelectedGun=function(){
   if(equippedSlot==='secondary'&&def?.slot==='secondary'&&before>0&&ammo===before-1)flashEveryFirearm(gun);
 };
 
+// Last-resort runtime safety layer for the legacy compatibility stack.
+const unsafeAttack=attack;
+attack=function(type){try{unsafeAttack(type);}catch(error){console.error('Melee recovered:',error);player.attackType=type==='jab'?'jab':'slash';player.attackUntil=performance.now()+280;player.attackCooldown=performance.now()+300;}};
+const unsafeFire=fireSelectedGun;
+fireSelectedGun=function(){try{unsafeFire();}catch(error){console.error('Fire recovered:',error);reloading=false;toast('WEAPON RECOVERED // CLICK AGAIN');updateHUD();}};
+const unsafeUtility=useUtility;
+useUtility=function(){try{unsafeUtility();}catch(error){console.error('Utility recovered:',error);toast('UTILITY RECOVERED // TRY AGAIN');updateHUD();}};
+
+const unsafeStartGame=startGame;
+startGame=function(){
+  try{unsafeStartGame();}
+  catch(error){
+    console.error('Start recovered:',error);
+    started=true;paused=false;player.dead=false;player.health=100;player.stamina=100;
+    document.querySelector('#start-screen')?.classList.add('hidden');
+    document.querySelector('#hud')?.classList.remove('hidden');
+    clearEnemies();targetCount=2;defeated=0;
+    spawnEnemy(-5,-12,'rival');spawnEnemy(5,-20,'rival');
+    equipWeapon('knife');updateHUD();toast('RUN RECOVERED // TWO HOSTILES DEPLOYED');
+  }
+  if(started&&enemies.filter(e=>!e.dead).length===0){
+    targetCount=Math.max(2,targetCount||2);defeated=0;
+    spawnEnemy(-5,-12,'rival');spawnEnemy(5,-20,'rival');
+    updateHUD();
+  }
+};
+
 // Never leave a run in a half-started state if an optional visual or saved
 // item throws during contract setup. Gameplay gets a small fallback encounter.
 const guardedContractStart=beginContract;
