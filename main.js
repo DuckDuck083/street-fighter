@@ -314,3 +314,144 @@ function makeDetailedGun(kind){const g=new THREE.Group();const dark=new THREE.Me
   else {boxPart(.3,.2,.62,steel,0,.02,-.08);boxPart(.16,.4,.18,wood,0,-.21,.04);tube(.045,1.05,steel,0,.1,-.82);boxPart(.12,.12,.2,dark,0,.18,.3);if(kind==='sniper'){tube(.055,.7,dark,0,.29,-.2);boxPart(.08,.08,.18,dark,0,.29,-.55);boxPart(.22,.1,.24,dark,0,-.03,.37);}}
   const flash=new THREE.Mesh(new THREE.ConeGeometry(.1,.3,8),new THREE.MeshBasicMaterial({color:0xffc44f,transparent:true,opacity:.95}));flash.rotation.x=-Math.PI/2;flash.position.set(0,.1,-1.12);flash.visible=false;g.userData.flash=flash;g.add(flash);g.position.set(.4,-.38,-.68);g.rotation.set(-.15,-.22,.12);g.visible=false;camera.add(g);return g;}
 weaponModels.pistol=makeDetailedGun('pistol');weaponModels.revolver=makeDetailedGun('revolver');weaponModels.smg=makeDetailedGun('smg');weaponModels.shotgun=makeDetailedGun('shotgun');weaponModels.sniper=makeDetailedGun('sniper');
+
+// Procedural visual pass: detailed materials and props keep the game self-contained and browser-friendly.
+function urbanTexture(kind){const c=document.createElement('canvas');c.width=256;c.height=256;const x=c.getContext('2d');if(kind==='brick'){x.fillStyle='#403331';x.fillRect(0,0,256,256);for(let y=0;y<256;y+=24){const offset=(y/24%2)*18;for(let xx=-offset;xx<256;xx+=54){x.fillStyle=['#573b36','#4a3431','#65433a'][Math.floor(Math.random()*3)];x.fillRect(xx+2,y+2,50,19);x.strokeStyle='rgba(17,20,20,.45)';x.strokeRect(xx+2,y+2,50,19);}}}else if(kind==='concrete'){x.fillStyle='#596062';x.fillRect(0,0,256,256);for(let i=0;i<90;i++){x.fillStyle=`rgba(18,24,25,${.08+Math.random()*.16})`;x.fillRect(Math.random()*256,Math.random()*256,1+Math.random()*9,1+Math.random()*3);}}else{x.fillStyle='#20282a';x.fillRect(0,0,256,256);for(let i=0;i<180;i++){x.fillStyle=`rgba(125,145,143,${.06+Math.random()*.13})`;x.fillRect(Math.random()*256,Math.random()*256,1+Math.random()*5,1+Math.random()*2);}x.strokeStyle='rgba(190,205,198,.14)';for(let i=0;i<9;i++){x.beginPath();x.moveTo(Math.random()*256,Math.random()*256);x.lineTo(Math.random()*256,Math.random()*256);x.stroke();}}const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;return t;}
+const brickMap=urbanTexture('brick'),concreteMap=urbanTexture('concrete'),asphaltMap=urbanTexture('asphalt');brickMap.repeat.set(2,4);concreteMap.repeat.set(2,4);asphaltMap.repeat.set(5,9);mats.brick.map=brickMap;mats.brick.roughness=.82;mats.wall.map=concreteMap;mats.wall.roughness=.76;mats.road.map=asphaltMap;mats.road.roughness=.3;mats.road.metalness=.12;Object.values(mats).forEach(mat=>mat.needsUpdate=true);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
+function urbanBox(w,h,d,mat,x,y,z,rot=0){const m=box(w,h,d,mat,x,y,z);m.rotation.y=rot;return m;}
+function addDumpster(x,z,rot=0){const g=new THREE.Group();const body=new THREE.Mesh(new THREE.BoxGeometry(1.7,1.1,1.05),new THREE.MeshStandardMaterial({color:0x253235,roughness:.72,metalness:.3}));body.position.y=.58;const lid=new THREE.Mesh(new THREE.BoxGeometry(1.82,.08,1.12),new THREE.MeshStandardMaterial({color:0x39484a,roughness:.55,metalness:.4}));lid.position.y=1.16;g.add(body,lid);for(const sx of [-.62,.62])for(const sz of [-.36,.36]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.1,.1,.08,8),new THREE.MeshStandardMaterial({color:0x111516,roughness:1}));wheel.rotation.z=Math.PI/2;wheel.position.set(sx,.12,sz);g.add(wheel);}g.position.set(x,0,z);g.rotation.y=rot;scene.add(g);obstacles.push({x,z,w:1.8,d:1.15});}
+function addTrashBag(x,z,scale=1){const bag=new THREE.Mesh(new THREE.SphereGeometry(.32,9,7),new THREE.MeshStandardMaterial({color:0x111719,roughness:.92}));bag.scale.set(1.1*scale,.8*scale,.9*scale);bag.position.set(x,.27*scale,z);scene.add(bag);}
+function addPipe(x,z,h=4,rot=0){const pipe=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,h,8),new THREE.MeshStandardMaterial({color:0x5c6360,metalness:.7,roughness:.38}));pipe.position.set(x,h/2,z);pipe.rotation.z=rot;scene.add(pipe);const elbow=urbanBox(.32,.08,.08,pipe.material,x+(rot?.16:0),h-.1,z,0);elbow.userData.streetProp=true;}
+function addPuddle(x,z,w,d,rot=0){const mat=new THREE.MeshStandardMaterial({color:0x334b52,metalness:.48,roughness:.08,transparent:true,opacity:.72});const p=new THREE.Mesh(new THREE.PlaneGeometry(w,d),mat);p.rotation.x=-Math.PI/2;p.rotation.z=rot;p.position.set(x,.012,z);scene.add(p);}
+function addUrbanDetails(){
+  addDumpster(-18,8,.08);addDumpster(18,-12,-.12);addDumpster(-18,-38,.04);[[-17,7],[-17,7.7],[19,-12.5],[18.7,-11.6],[-17.3,-38.5]].forEach(([x,z],i)=>addTrashBag(x,z,.7+(i%2)*.18));
+  [[-23,-4,5,.02],[-23,-25,4,-.03],[23,12,4,.02],[23,-30,5,-.02]].forEach(v=>addPipe(...v));
+  [[-5,14,3.4,1.4,.08],[5,-4,4.2,1.6,-.06],[-6,-24,3.1,1.3,.12],[6,-39,4,1.5,-.1]].forEach(v=>addPuddle(...v));
+  const acMat=new THREE.MeshStandardMaterial({color:0x7a817d,metalness:.45,roughness:.5});[[-21,14],[21,-4],[-21,-28],[21,-43]].forEach(([x,z])=>{urbanBox(1.25,.75,.62,acMat,x,4.25,z,x<0?.08:-.08);const fan=new THREE.Mesh(new THREE.TorusGeometry(.22,.035,6,12),new THREE.MeshStandardMaterial({color:0x252a2a,metalness:.65}));fan.position.set(x,4.26,z-.34);fan.rotation.x=Math.PI/2;scene.add(fan);});
+  [[-23,17,'MARTY\'S DELI',0xffb14f],[23,-8,'LOAN OFFICE',0x6cc5d1],[-23,-34,'LAUNDROMAT',0xd86e54],[23,-47,'NOODLES',0xffc15c]].forEach(([x,z,label,color])=>{const sign=urbanBox(2.8,.68,.08,new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.26}),x,3.1,z,x<0?.02:-.02);sign.userData.streetProp=true;});
+  [[-10,5],[10,-1],[-10,-20],[10,-31],[-10,-44],[10,15]].forEach(([x,z],i)=>{const litter=urbanBox(.18,.025,.1,new THREE.MeshStandardMaterial({color:i%2?0xa68e62:0x8a3931,roughness:1}),x,.025,z,Math.random()*Math.PI);litter.userData.streetProp=true;});
+  const warm=new THREE.PointLight(0xffb866,5,13,2);warm.position.set(-8,4.8,9);warm.castShadow=true;warm.shadow.mapSize.set(512,512);scene.add(warm);const cool=new THREE.PointLight(0x78b8c4,4,14,2);cool.position.set(8,4.5,-26);cool.castShadow=true;cool.shadow.mapSize.set(512,512);scene.add(cool);const sun=new THREE.DirectionalLight(0x9eb8c5,.85);sun.position.set(-10,16,10);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-30;sun.shadow.camera.right=30;sun.shadow.camera.top=30;sun.shadow.camera.bottom=-30;scene.add(sun);
+}
+addUrbanDetails();
+
+// First-person presentation layer: hands, weapon sway, recoil, muzzle light, and smooth reload choreography.
+function makeFPHand(){const g=new THREE.Group();const sleeve=new THREE.Mesh(new THREE.CylinderGeometry(.16,.2,.75,8),new THREE.MeshStandardMaterial({color:0x22282b,roughness:.85}));sleeve.rotation.z=-.18;sleeve.position.set(.02,-.34,.16);const glove=new THREE.Mesh(new THREE.SphereGeometry(.16,8,6),new THREE.MeshStandardMaterial({color:0x382d29,roughness:.85}));glove.scale.set(1,.7,1.25);glove.position.set(.02,.02,-.05);g.add(sleeve,glove);g.position.set(.36,-.43,-.53);g.rotation.set(-.25,-.2,.1);camera.add(g);return g;}
+const fpHand=makeFPHand();
+const fpModels=[...Object.values(weaponModels),...Object.values(meleeModels),...Object.values(utilityModels)];fpModels.forEach(model=>{if(model&&!model.userData.fpBase)model.userData.fpBase={position:model.position.clone(),rotation:model.rotation.clone()};});
+function currentFPModel(){if(equippedSlot==='secondary')return weaponModels[weaponMode];if(equippedSlot==='utility')return utilityModels[loadout.utility];return meleeModels[weaponMode]||meleeModels.knife;}
+function updateFirstPersonPresentation(dt){const now=performance.now(),model=currentFPModel();const moving=Math.min(1,Math.hypot(player.velocity.x,player.velocity.z)/8);const bob=Math.sin(now*.012)*.012*moving,side=Math.cos(now*.006)*.009*moving;for(const item of fpModels){if(item)item.visible=false;}if(model)model.visible=true;fpHand.visible=Boolean(model&&started&&!paused);if(!model||!started||paused)return;const base=model.userData.fpBase||{position:model.position.clone(),rotation:model.rotation.clone()};const recoil=model.userData.recoil||0;model.userData.recoil=Math.max(0,recoil-dt*5.5);if(player.attackUntil<=now&&!reloading){model.position.x=THREE.MathUtils.damp(model.position.x,base.position.x+side,18,dt);model.position.y=THREE.MathUtils.damp(model.position.y,base.position.y+bob,18,dt);model.position.z=THREE.MathUtils.damp(model.position.z,base.position.z+recoil*.1,18,dt);model.rotation.y=THREE.MathUtils.damp(model.rotation.y,base.rotation.y+side*2,18,dt);model.rotation.z=THREE.MathUtils.damp(model.rotation.z,base.rotation.z+recoil*.12,18,dt);}if(weaponMode==='brassknuckles'&&player.attackUntil>now){const p=1-(player.attackUntil-now)/250;model.position.z=base.position.z-Math.sin(p*Math.PI)*.18;model.rotation.x=base.rotation.x-Math.sin(p*Math.PI)*.55;}if(model.userData.flashLight)model.userData.flashLight.intensity=THREE.MathUtils.damp(model.userData.flashLight.intensity,0,24,dt);}
+const presentationUpdate=update;update=function(dt){presentationUpdate(dt);updateFirstPersonPresentation(dt);};
+const visualFire=fireSelectedGun;fireSelectedGun=function(){visualFire();const gun=weaponModels[weaponMode];if(!gun||equippedSlot!=='secondary')return;gun.userData.recoil=1;if(gun.userData.flash){gun.userData.flash.visible=true;gun.userData.flash.scale.setScalar(1.25);setTimeout(()=>{gun.userData.flash.visible=false;gun.userData.flash.scale.setScalar(1);},75);}if(gun.userData.flashLight){gun.userData.flashLight.intensity=3.5;setTimeout(()=>gun.userData.flashLight.intensity=0,65);}};
+const reloadVisual=reloadPistol;reloadPistol=function(){const id=weaponMode,gun=weaponModels[id];if(equippedSlot!=='secondary'||!weaponDefs[id]||reloading)return;const start=performance.now(),duration=weaponDefs[id].reload||900,base=gun?.userData.fpBase;if(gun&&base){const animate=()=>{if(!reloading)return;const p=Math.min(1,(performance.now()-start)/duration),wave=Math.sin(p*Math.PI);gun.position.y=base.position.y-wave*.16;gun.rotation.x=base.rotation.x+wave*(id==='revolver'?.7:.42);if(id==='revolver'&&gun.children[1])gun.children[1].rotation.z=p*Math.PI*2;if(id==='sniper')gun.position.z=base.position.z+wave*.1;if(p<1)requestAnimationFrame(animate);};requestAnimationFrame(animate);}reloadVisual();};
+
+// Local GLB presentation layer.  The existing primitive hitboxes, weapon stats,
+// and collision code stay intact; these models are visual children only.
+const localGLTFAssets={
+  enemy:'./assets/models/enemies/rival-gangster.glb',
+  pistol:'./assets/models/weapons/pistol.glb',
+  shotgun:'./assets/models/weapons/shotgun.glb',
+  barrier:'./assets/models/environment/street-barrier.glb'
+};
+const gltfCache={};
+const gltfLoader=THREE.GLTFLoader?new THREE.GLTFLoader():null;
+function loadLocalGLB(key,onReady,onFail){
+  if(!gltfLoader){if(onFail)onFail(new Error('GLTFLoader unavailable'));return;}
+  if(gltfCache[key]){onReady(gltfCache[key].clone(true));return;}
+  gltfLoader.load(localGLTFAssets[key],gltf=>{
+    gltfCache[key]=gltf.scene;
+    onReady(gltf.scene.clone(true));
+  },undefined,error=>{console.warn('Optional local GLB unavailable:',key,error);if(onFail)onFail(error);});
+}
+function prepareImportedModel(root){
+  root.traverse(node=>{
+    if(!node.isMesh)return;
+    node.castShadow=true;node.receiveShadow=true;
+    if(node.material){
+      const materials=Array.isArray(node.material)?node.material:[node.material];
+      node.material=Array.isArray(node.material)?materials.map(mat=>mat.clone()):materials[0].clone();
+      const ownedMaterials=Array.isArray(node.material)?node.material:[node.material];
+      ownedMaterials.forEach(mat=>{mat.flatShading=false;mat.needsUpdate=true;});
+    }
+  });
+  return root;
+}
+function hideProceduralWeaponMeshes(group){
+  group.traverse(node=>{
+    if(!node.isMesh||node===group.userData.flash)return;
+    if(node.material){node.visible=false;}
+  });
+  if(group.userData.flash)group.userData.flash.visible=false;
+}
+function fitModelToHeight(root,height){
+  const bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3());
+  if(size.y>0)root.scale.multiplyScalar(height/size.y);
+  const fitted=new THREE.Box3().setFromObject(root),center=fitted.getCenter(new THREE.Vector3());
+  root.position.x-=center.x;root.position.z-=center.z;root.position.y-=fitted.min.y;
+}
+function attachWeaponAsset(id,key,height,rotation){
+  const group=weaponModels[id];
+  if(!group)return;
+  loadLocalGLB(key,root=>{
+    prepareImportedModel(root);fitModelToHeight(root,height);root.rotation.set(...rotation);root.position.y-=.1;
+    hideProceduralWeaponMeshes(group);root.userData.localAsset=true;group.add(root);
+  });
+}
+attachWeaponAsset('pistol','pistol',.55,[0,Math.PI,0]);
+attachWeaponAsset('shotgun','shotgun',.72,[0,Math.PI,0]);
+
+function attachEnemyAsset(enemy){
+  if(!enemy||enemy.visualRoot)return;
+  const visualRoot=new THREE.Group();visualRoot.name='enemy-visual-asset';enemy.visualRoot=visualRoot;enemy.group.add(visualRoot);
+  // Keep body/head meshes as invisible raycast hitboxes, but remove them from view.
+  enemy.group.traverse(node=>{
+    if(node.isMesh&&node!==visualRoot&&node.parent!==visualRoot){
+      if(node.material){node.material.transparent=true;node.material.opacity=0;node.material.depthWrite=false;}
+    }
+  });
+  loadLocalGLB('enemy',root=>{
+    prepareImportedModel(root);fitModelToHeight(root,1.82);
+    root.rotation.y=Math.PI;root.position.y=.02;
+    const tint=enemy.type==='tank'?0.78:enemy.type==='flanker'?1.08:.94;
+    root.traverse(node=>{if(node.isMesh&&node.material){const materials=Array.isArray(node.material)?node.material:[node.material];materials.forEach(mat=>{if(mat.color)mat.color.multiplyScalar(tint);});}});
+    visualRoot.add(root);
+    enemy.assetModel=root;
+  },()=>{
+    // Double-clicking index.html can block file:// XHR in some browsers. Keep
+    // the authored procedural silhouette visible in that case.
+    enemy.group.traverse(node=>{
+      if(node.isMesh&&node.parent!==visualRoot&&node.material){node.material.opacity=1;node.material.transparent=false;node.material.depthWrite=true;}
+    });
+    enemy.group.remove(visualRoot);enemy.visualRoot=null;
+  });
+}
+const spawnEnemyWithAssets=spawnEnemy;
+spawnEnemy=function(...args){
+  spawnEnemyWithAssets(...args);
+  attachEnemyAsset(enemies[enemies.length-1]);
+};
+
+// A few imported street props add authored geometry to the alley. Their visual
+// placement is decorative; the pre-existing obstacle list remains authoritative.
+function addImportedStreetProp(x,y,z,scale,rot=0){
+  loadLocalGLB('barrier',root=>{
+    prepareImportedModel(root);root.position.set(x,y,z);root.scale.setScalar(scale);root.rotation.y=rot;scene.add(root);
+  });
+}
+addImportedStreetProp(-8,.02,5,.9,.15);
+addImportedStreetProp(8,.02,-18,.9,-.15);
+addImportedStreetProp(-8,.02,-40,.9,.05);
+
+function animateImportedEnemyVisuals(dt){
+  const now=performance.now();
+  for(const enemy of enemies){
+    const root=enemy.visualRoot;if(!root||!enemy.assetModel)continue;
+    const walking=Math.min(1,Math.hypot(enemy.vx||0,enemy.vz||0)/5);
+    const hit=enemy.hitUntil&&enemy.hitUntil>now?1:0;
+    root.position.y=.02+Math.sin(now*.008+enemy.phase)*.018*walking;
+    root.rotation.z=THREE.MathUtils.damp(root.rotation.z,hit?-.1:0,18,dt);
+    root.scale.x=THREE.MathUtils.damp(root.scale.x,hit?1.04:1,16,dt);
+    root.scale.z=THREE.MathUtils.damp(root.scale.z,hit?.96:1,16,dt);
+  }
+}
+const assetAwareUpdate=update;update=function(dt){assetAwareUpdate(dt);animateImportedEnemyVisuals(dt);};
