@@ -943,6 +943,21 @@ beginContract=function(){
   toast('MED PACK READY // PRESS 3');
 };
 
+// Completion fallback: some attack paths mark an enemy dead before their
+// legacy defeated counter updates. Count the actual remaining targets so a
+// cleared round can never stall at zero enemies.
+const reliableModeAI=updateModeAI;
+updateModeAI=function(dt){
+  reliableModeAI(dt);
+  if(!started||modeCompleteLock||targetCount<=0)return;
+  const remaining=enemies.filter(e=>!e.dead&&(activeMode!=='hitman'||e.isTarget)).length;
+  if(remaining===0){
+    defeated=targetCount;
+    updateHUD();
+    completeContract();
+  }
+};
+
 // Final shop controller. Keep the shop list explicit and bind one reliable
 // click path so legacy menu handlers cannot double-charge or leave stale cards.
 const shopWeaponIds=['knife','pistol','revolver','smg','shotgun','sniper','switchblade','baseballbat','crowbar','brassknuckles','medpack','smoke','adrenaline','flashbang'];
