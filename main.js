@@ -740,3 +740,58 @@ beginContract=function(){
     updateHUD();toast('CONTRACT RECOVERED // BACKUP HOSTILES DEPLOYED');
   }
 };
+
+// Stable gameplay core. The file previously wrapped the same four functions
+// repeatedly; these final implementations are the only ones used by the loop
+// for movement, combat, and enemy navigation.
+attack=function(type){
+  const now=performance.now();
+  if(!started||paused||player.dead||equippedSlot!=='primary'||player.attackUntil>now||player.attackCooldown>now)return;
+  const id=weaponMode,def=weaponDefs[id]||weaponDefs.knife;
+  player.attackType=(type==='jab'||id==='crowbar'||id==='brassknuckles')?'jab':'slash';
+  player.attackUntil=now+(id==='switchblade'?180:id==='baseballbat'?360:id==='crowbar'?520:280);
+  player.attackCooldown=now+(id==='switchblade'?180:Math.max(180,def.fireRate||280));
+  player.attackResolved=false;sound('swing');
+};
+
+fireSelectedGun=function(){
+  if(!started||paused||player.dead||equippedSlot!=='secondary'||reloading)return;
+  const def=weaponDefs[weaponMode];if(!def||!def.magazine)return;
+  const now=performance.now();if(now<pistolCooldown)return;
+  const state=ammoState[weaponMode]||(ammoState[weaponMode]={ammo:def.magazine,reserve:def.reserve});
+  if(state.ammo<=0){reloadPistol();return;}
+  pistolCooldown=now+def.fireRate;state.ammo--;ammo=state.ammo;reserveAmmo=state.reserve;shotWeapon=weaponMode;
+  const gun=weaponModels[weaponMode]||pistol;if(gun){gun.visible=true;gun.userData.recoil=1;if(gun.userData.flash){gun.userData.flash.visible=true;setTimeout(()=>gun.userData.flash.visible=false,70);}}
+  sound('swing');
+  try{if(weaponMode==='sniper')sniperPenetrationScan();else if(weaponMode==='shotgun'){for(let i=0;i<6;i++)hitScan('pistol');}else hitScan('pistol');}catch(error){console.error('Gun hit scan recovered:',error);}
+  saveArmory();updateHUD();
+};
+
+useUtility=function(){
+  if(!started||paused||equippedSlot!=='utility')return;
+  const id=loadout.utility,uses=utilityUses[id]??0;if(uses<=0){toast('Utility depleted');return;}
+  utilityUses[id]=uses-1;
+  if(id==='medpack')player.health=Math.min(100,player.health+35);
+  if(id==='adrenaline'){player.stamina=100;adrenalineUntil=performance.now()+5000;}
+  if(id==='flashbang'){const flash=document.querySelector('#utility-flash');if(flash){flash.classList.remove('utility-flash-active');void flash.offsetWidth;flash.classList.add('utility-flash-active');}}
+  if(id==='smoke'){const cloud=new THREE.Mesh(new THREE.SphereGeometry(2.2,12,8),new THREE.MeshBasicMaterial({color:0x566064,transparent:true,opacity:.62,depthWrite:false}));cloud.position.copy(camera.position);cloud.position.y=.9;scene.add(cloud);utilityEffects.push({mesh:cloud,until:performance.now()+5000,smoke:true});}
+  saveArmory();updateHUD();toast(`${weaponDefs[id]?.name||'Utility'} used`);
+};
+
+update=function(dt){
+  if(!started||paused)return;
+  const forward=new THREE.Vector3(-Math.sin(player.yaw),0,-Math.cos(player.yaw));
+  const right=new THREE.Vector3(Math.cos(player.yaw),0,-Math.sin(player.yaw));
+  const move=new THREE.Vector3();if(keys.KeyW)move.add(forward);if(keys.KeyS)move.sub(forward);if(keys.KeyD)move.add(right);if(keys.KeyA)move.sub(right);if(move.lengthSq())move.normalize();
+  const sprint=(keys.ShiftLeft||keys.ShiftRight)&&move.lengthSq()>0&&player.stamina>0;const speed=(sprint?10.5:7.2)*(performance.now()<adrenalineUntil?1.75:1);
+  player.stamina=THREE.MathUtils.clamp(player.stamina+(sprint?-28:18)*dt,0,100);player.velocity.x=THREE.MathUtils.damp(player.velocity.x,move.x*speed,20,dt);player.velocity.z=THREE.MathUtils.damp(player.velocity.z,move.z*speed,20,dt);player.velocity.y-=19*dt;
+  const nx=camera.position.x+player.velocity.x*dt,nz=camera.position.z+player.velocity.z*dt;if(!blockedAt(nx,camera.position.z,.52))camera.position.x=nx;if(!blockedAt(camera.position.x,nz,.52))camera.position.z=nz;camera.position.y=Math.max(1.65,camera.position.y+player.velocity.y*dt);if(camera.position.y<=1.65){player.velocity.y=0;player.grounded=true;}
+  const now=performance.now();const model=currentFPModel();if(model){const active=player.attackUntil>now;if(active){const p=1-(player.attackUntil-now)/280;model.rotation.z=(player.attackType==='jab'?.18:.18+Math.sin(Math.min(1,p)*Math.PI)*1.35);model.rotation.x=-.35-Math.sin(Math.min(1,p)*Math.PI)*.7;model.position.z=(model.userData.fpBase?.position.z??-.68)-(player.attackType==='jab'?Math.sin(Math.min(1,p)*Math.PI)*.42:0);}else if(player.attackUntil&& !player.attackResolved){player.attackResolved=true;try{hitScan(player.attackType==='slash'?'slash':'jab');}catch(error){console.error('Melee hit scan recovered:',error);}}
+  }
+  updateHUD();
+};
+
+updateModeAI=function(dt){
+  if(!started||paused)return;const now=performance.now();
+  for(const e of enemies){if(e.dead||e.friendly)continue;const dx=camera.position.x-e.group.position.x,dz=camera.position.z-e.group.position.z;const dist=Math.hypot(dx,dz);if(dist>1.5){const inv=1/Math.max(dist,.001);const speed=difficulty.enemySpeed*(e.type==='tank'?.82:e.role==='hitman'?1.15:1);const nx=e.group.position.x+dx*inv*speed*dt,nz=e.group.position.z+dz*inv*speed*dt;if(!blockedAt(nx,nz,.42)){e.group.position.x=nx;e.group.position.z=nz;}else if(!blockedAt(nx,e.group.position.z,.42))e.group.position.x=nx;else if(!blockedAt(e.group.position.x,nz,.42))e.group.position.z=nz;e.group.rotation.y=Math.atan2(dx,dz);}else if(now>e.attackAt){e.attackAt=now+1250;takeDamage((e.spec?.damage||difficulty.enemyDamage)*.55);}}
+};
