@@ -201,7 +201,24 @@ function updateModeAI(dt){const now=performance.now();for(const e of enemies){if
   for(const e of enemies){if(e.isTarget&&!e.dead){e.healthUI.children.forEach(s=>{if(s.material)s.material.color.set(0xffd34f);});}}if(defeated>=targetCount)completeContract();updateModeHUD();
 }
 function updateModeClock(dt){if(!started||activeMode!=='timed')return;modeTimer-=dt;const title=document.querySelector('#contract-title');if(title)title.textContent=`${modeDefs.timed.name} // ${Math.max(0,Math.ceil(modeTimer))}s`;if(modeTimer<=0&&!modeCompleteLock){toast('Time expired');player.dead=true;started=false;document.exitPointerLock?.();document.querySelector('#hud').classList.add('hidden');document.querySelector('#death-screen').classList.remove('hidden');}}
-let frameFaultShown=false;function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05);try{unstickEnemies();repairHealthBars();updateUtilityEffects();updateEnemyProjectiles(dt);updateMedPackPickups();updateAimCamera(dt);update(dt);updateModeAI(dt);maintainNeutralNPCs(dt);updateModeClock(dt);resolvePlayerCollision();}catch(error){if(!frameFaultShown){frameFaultShown=true;console.error(error);toast('SYSTEM RECOVERED // RELOAD IF NEEDED');}}try{renderer.setViewport(0,0,renderer.domElement.width,renderer.domElement.height);renderer.clear(true,true,true);renderer.render(scene,camera);}catch(error){if(!frameFaultShown){frameFaultShown=true;console.error(error);canvas.style.background='#1b282d';toast('RENDER RECOVERED // TRY REFRESH');}}}
+let frameFaultShown=false;
+function loop(){
+  requestAnimationFrame(loop);
+  const dt=Math.min(clock.getDelta(),.05);
+  const safeStep=(name,fn)=>{try{fn();}catch(error){console.error(`Ledger ${name} failed:`,error);if(!frameFaultShown){frameFaultShown=true;toast(`SYSTEM RECOVERED // ${name.toUpperCase()}`);}}};
+  safeStep('collisions',()=>unstickEnemies());
+  safeStep('health bars',()=>repairHealthBars());
+  safeStep('utilities',()=>updateUtilityEffects());
+  safeStep('enemy projectiles',()=>updateEnemyProjectiles(dt));
+  safeStep('med packs',()=>updateMedPackPickups());
+  safeStep('aim camera',()=>updateAimCamera(dt));
+  safeStep('player combat',()=>update(dt));
+  safeStep('enemy movement',()=>updateModeAI(dt));
+  safeStep('neutral npcs',()=>maintainNeutralNPCs(dt));
+  safeStep('contract clock',()=>updateModeClock(dt));
+  safeStep('player collision',()=>resolvePlayerCollision());
+  safeStep('render',()=>{renderer.setViewport(0,0,renderer.domElement.width,renderer.domElement.height);renderer.clear(true,true,true);renderer.render(scene,camera);});
+}
 scene.background=new THREE.Color(0x406b78);scene.fog=new THREE.Fog(0x406b78,22,58);scene.add(new THREE.AmbientLight(0x9eb9bd,1.8));
 addNeighborhoodDecor();
 document.querySelectorAll('.menu-button').forEach(btn=>btn.onclick=()=>renderMenu(btn.dataset.menu));document.querySelector('#menu-close').onclick=closeMenu;
