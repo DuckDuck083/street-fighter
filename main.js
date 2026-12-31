@@ -794,6 +794,7 @@ update=function(dt){
 updateModeAI=function(dt){
   if(!started||paused)return;const now=performance.now();
   for(const e of enemies){if(e.dead){e.group.visible=false;continue;}if(e.friendly)continue;const dx=camera.position.x-e.group.position.x,dz=camera.position.z-e.group.position.z;const dist=Math.hypot(dx,dz);if(dist>1.5){const inv=1/Math.max(dist,.001);const speed=difficulty.enemySpeed*(e.type==='tank'?.82:e.role==='hitman'?1.15:1);const nx=e.group.position.x+dx*inv*speed*dt,nz=e.group.position.z+dz*inv*speed*dt;if(!blockedAt(nx,nz,.42)){e.group.position.x=nx;e.group.position.z=nz;}else if(!blockedAt(nx,e.group.position.z,.42))e.group.position.x=nx;else if(!blockedAt(e.group.position.x,nz,.42))e.group.position.z=nz;e.group.rotation.y=Math.atan2(dx,dz);}else if(now>e.attackAt){e.attackAt=now+1250;takeDamage((e.spec?.damage||difficulty.enemyDamage)*.55);}}
+  if(started&&!modeCompleteLock&&targetCount>0&&defeated>=targetCount)completeContract();
 };
 
 addEventListener('mousedown',e=>{
