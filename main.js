@@ -929,3 +929,16 @@ addEventListener('keydown',e=>{
   if(e.code==='Digit2'){equipWeapon(loadout.secondary||'pistol');}
   if(e.code==='Digit3'){equipWeapon(loadout.utility||'medpack');}
 });
+
+// Final starter-state guard. Older saves may have been written before the
+// utility slot existed, so repair it every time a contract starts.
+const ensureStarterUtility=beginContract;
+beginContract=function(){
+  ownedWeapons.medpack=true;
+  if(!weaponDefs[loadout.utility]||weaponDefs[loadout.utility].slot!=='utility')loadout.utility='medpack';
+  if(!Number.isFinite(utilityUses.medpack)||utilityUses.medpack<1)utilityUses.medpack=2;
+  ensureStarterUtility();
+  updateHUD();
+  saveArmory();
+  toast('MED PACK READY // PRESS 3');
+};
