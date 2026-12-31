@@ -662,7 +662,7 @@ document.querySelector('#dev-close-button').onclick=closeDevPanel;
 addEventListener('keydown',e=>{
   const menuVisible=!started&&!document.querySelector('#start-screen')?.classList.contains('hidden');
   if(!menuVisible)return;
-  if(e.key.length===1){devBuffer=(devBuffer+e.key.toLowerCase()).slice(-12);if(devBuffer==='mafiagametest')showDevPanel();}
+  if(e.key.length===1){devBuffer=(devBuffer+e.key.toLowerCase()).replace(/[^a-z]/g,'').slice(-14);if(devBuffer.endsWith('mafiagametest')||devBuffer.endsWith('mafiadev'))showDevPanel();}
 });
 
 function ledgerWeaponCard(id,action){
@@ -670,7 +670,7 @@ function ledgerWeaponCard(id,action){
   const meta=w.slot==='utility'?`USES ${utilityUses[id]??w.uses}`:`DMG ${w.damage}${w.headDamage?` / HEAD ${w.headDamage}`:''} &nbsp; RATE ${w.fireRate}ms${w.magazine?`<br>MAG ${w.magazine} / RANGE ${w.range}`:''}`;
   const status=owned?'OWNED':ready?'UNLOCKED // PURCHASE REQUIRED':'LOCKED // CHALLENGE REQUIRED';
   const button=owned?(equipped?'EQUIPPED':'EQUIP'):ready?'BUY':'LOCKED';
-  return `<article class="weapon-card ${equipped?'equipped':''} ${!ready&&!owned?'locked-card':''}"><div class="slot-label">${w.slot==='primary'?'MELEE':w.slot.toUpperCase()}</div><h3>${w.name}</h3><div class="weapon-meta">${meta}</div><div class="weapon-price">${owned?'<span class="owned-tag">OWNED</span>':`$${w.price}`}</div><div class="weapon-desc">${w.description}</div><div class="challenge-status">${status}</div><div class="challenge-progress">${challengeLabel(id)}</div><button data-action="${action}" data-weapon="${id}" ${!owned&&!ready?'disabled':''}>${button}</button></article>`;
+  return `<article class="weapon-card ${equipped?'equipped':''} ${!ready&&!owned?'locked-card':''}"><div class="slot-label">${w.slot==='primary'?'MELEE':w.slot.toUpperCase()}</div><h3>${w.name}</h3><div class="weapon-meta">${meta}</div><div class="weapon-price">${owned?'<span class="owned-tag">OWNED</span>':`$${w.price}`}</div><div class="weapon-desc">${w.description}</div><div class="challenge-status">${status}</div><div class="challenge-progress">${challengeLabel(id)}</div><button data-action="${action}" data-weapon="${id}">${button}</button></article>`;
 }
 weaponCard=ledgerWeaponCard;
 bindArmoryButtons=function(){document.querySelectorAll('[data-action]').forEach(btn=>btn.onclick=()=>{const id=btn.dataset.weapon;if(btn.dataset.action==='buy'){const w=weaponDefs[id];if(!challengeReady(id)){toast(`LOCKED // ${challengeLabel(id)}`);return;}if(ownedWeapons[id]){toast('Already owned');return;}if(money<w.price){toast(`Need $${w.price-money} more`);return;}money-=w.price;ownedWeapons[id]=true;if(w.slot==='utility')utilityUses[id]=w.uses;else if(w.magazine)ammoState[id]={ammo:w.magazine,reserve:w.reserve};saveLedger();updateHUD();toast(`${w.name} purchased // added to locker`);renderShop();}else{const slot=weaponDefs[id].slot;loadout[slot]=id;saveLedger();toast(`${weaponDefs[id].name} assigned to ${slot}`);renderLoadout();}});};
@@ -794,8 +794,22 @@ update=function(dt){
 
 updateModeAI=function(dt){
   if(!started||paused)return;const now=performance.now();
-  for(const e of enemies){if(e.dead){e.group.visible=false;continue;}if(e.friendly)continue;const dx=camera.position.x-e.group.position.x,dz=camera.position.z-e.group.position.z;const dist=Math.hypot(dx,dz);if(dist>1.5){const inv=1/Math.max(dist,.001);const speed=difficulty.enemySpeed*(e.type==='tank'?.82:e.role==='hitman'?1.15:1);const nx=e.group.position.x+dx*inv*speed*dt,nz=e.group.position.z+dz*inv*speed*dt;if(!blockedAt(nx,nz,.42)){e.group.position.x=nx;e.group.position.z=nz;}else if(!blockedAt(nx,e.group.position.z,.42))e.group.position.x=nx;else if(!blockedAt(e.group.position.x,nz,.42))e.group.position.z=nz;e.group.rotation.y=Math.atan2(dx,dz);}else if(now>e.attackAt){e.attackAt=now+1250;takeDamage((e.spec?.damage||difficulty.enemyDamage)*.55);}}
+  for(const e of enemies){if(e.dead){e.group.visible=false;continue;}if(e.friendly)continue;const dx=camera.position.x-e.group.position.x,dz=camera.position.z-e.group.position.z;const dist=Math.hypot(dx,dz);if(e.aiKind==='ranged'&&dist<24&&now>e.nextShot){e.nextShot=now+(e.role==='federal'?3600:2800)+Math.random()*900;e.swingUntil=now+260;enemyFireFeedback(e,Math.random()<.3);}
+    if(dist>1.5){const inv=1/Math.max(dist,.001);const speed=difficulty.enemySpeed*(e.type==='tank'?.82:e.role==='hitman'?1.15:1);const nx=e.group.position.x+dx*inv*speed*dt,nz=e.group.position.z+dz*inv*speed*dt;if(!blockedAt(nx,nz,.42)){e.group.position.x=nx;e.group.position.z=nz;}else if(!blockedAt(nx,e.group.position.z,.42))e.group.position.x=nx;else if(!blockedAt(e.group.position.x,nz,.42))e.group.position.z=nz;e.group.rotation.y=Math.atan2(dx,dz);}else if(now>e.attackAt){e.attackAt=now+1250;takeDamage((e.spec?.damage||difficulty.enemyDamage)*.55);}}
   if(started&&!modeCompleteLock&&targetCount>0&&defeated>=targetCount)completeContract();
+};
+
+// Survival chains waves in the arena instead of stopping at a completion
+// screen between every round. Other modes keep their normal completion panel.
+const normalContractComplete=completeContract;
+completeContract=function(){
+  if(activeMode!=='survival'){normalContractComplete();return;}
+  if(!started||modeCompleteLock)return;
+  modeCompleteLock=true;
+  const reward=modeDefs.survival.reward+modeWave*45+targetCount*18;
+  money+=reward;ledgerStats.contractsCompleted++;ledgerStats.wavesCompleted++;announceCompletedChallenges();saveLedger();
+  toast(`WAVE ${modeWave} CLEARED // +$${reward}`);
+  modeWave++;modeCompleteLock=false;beginContract();
 };
 
 addEventListener('mousedown',e=>{
