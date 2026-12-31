@@ -406,6 +406,7 @@ function attachEnemyAsset(enemy){
   // Keep body/head meshes as invisible raycast hitboxes, but remove them from view.
   enemy.group.traverse(node=>{
     if(node.isMesh&&node!==visualRoot&&node.parent!==visualRoot){
+      node.visible=false;
       if(node.material){node.material.transparent=true;node.material.opacity=0;node.material.depthWrite=false;}
     }
   });
@@ -420,7 +421,7 @@ function attachEnemyAsset(enemy){
     // Double-clicking index.html can block file:// XHR in some browsers. Keep
     // the authored procedural silhouette visible in that case.
     enemy.group.traverse(node=>{
-      if(node.isMesh&&node.parent!==visualRoot&&node.material){node.material.opacity=1;node.material.transparent=false;node.material.depthWrite=true;}
+      if(node.isMesh&&node.parent!==visualRoot&&node.material){node.visible=true;node.material.opacity=1;node.material.transparent=false;node.material.depthWrite=true;}
     });
     enemy.group.remove(visualRoot);enemy.visualRoot=null;
   });
@@ -430,6 +431,10 @@ spawnEnemy=function(...args){
   spawnEnemyWithAssets(...args);
   attachEnemyAsset(enemies[enemies.length-1]);
 };
+
+// Keep number-key slot switching and the loadout selector on the same equip
+// path. The older utility branch only hid weapons, so utilities appeared empty.
+selectSlot=function(slot){const id=weaponForSlot(slot);if(id)equipWeapon(id);};
 
 // A few imported street props add authored geometry to the alley. Their visual
 // placement is decorative; the pre-existing obstacle list remains authoritative.
