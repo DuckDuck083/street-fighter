@@ -810,6 +810,56 @@ addEventListener('mousedown',e=>{
   }
 });
 
+// Stable health bars: keep the fill anchored to the left edge and hide the
+// entire UI with the enemy, preventing stretched bars above dead bodies.
+repairHealthBars=function(){
+  for(const e of enemies){
+    if(!e.healthUI||!e.healthFill)continue;
+    e.healthUI.visible=!e.dead;
+    const ratio=THREE.MathUtils.clamp((e.health||0)/(e.maxHealth||1),0,1);
+    e.healthUI.position.y=e.role==='boss'?2.35:2.12;e.healthUI.renderOrder=100;
+    for(const child of e.healthUI.children){
+      child.renderOrder=100;
+      if(child.material){child.material.depthTest=false;child.material.depthWrite=false;child.material.transparent=true;child.material.opacity=1;}
+    }
+    e.healthFill.center.set(0,0.5);e.healthFill.position.x=-(e.role==='boss'?1.35:.9)*(1-ratio)/2;
+    e.healthFill.scale.set(e.role==='boss'?1.35*ratio:.9*ratio,e.role==='boss'?.075:.06,1);
+  }
+};
+
+// Weapon-specific reload choreography, layered over the existing ammo logic.
+const reliableReload=reloadPistol;
+reloadPistol=function(){
+  const id=weaponMode,def=weaponDefs[id],gun=weaponModels[id];
+  if(!def||def.slot!=='secondary'||equippedSlot!=='secondary'||reloading)return;
+  const base=gun?.userData.fpBase;if(!base)return reliableReload();
+  const start=performance.now(),duration=def.reload||900;
+  reliableReload();
+  const animate=()=>{
+    if(!reloading||!gun)return;
+    const p=Math.min(1,(performance.now()-start)/duration),wave=Math.sin(p*Math.PI);
+    gun.position.y=base.position.y-wave*(id==='shotgun'?.12:.18);
+    if(id==='revolver'){gun.rotation.x=base.rotation.x+wave*.55;gun.rotation.z=base.rotation.z+wave*.18;}
+    else if(id==='shotgun'){gun.position.z=base.position.z+wave*.16;gun.rotation.x=base.rotation.x+wave*.24;}
+    else if(id==='sniper'){gun.position.z=base.position.z+wave*.12;gun.rotation.x=base.rotation.x+wave*.3;}
+    else {gun.rotation.x=base.rotation.x+wave*.42;gun.rotation.z=base.rotation.z-wave*.12;}
+    if(p<1)requestAnimationFrame(animate);
+  };
+  requestAnimationFrame(animate);
+};
+
+// Cleaner street rhythm: lane paint, curbs, and storefront thresholds make
+// the existing alley read as one intentional neighborhood instead of loose props.
+function addAlleyCleanup(){
+  const paint=new THREE.MeshBasicMaterial({color:0xb7a56c,transparent:true,opacity:.5});
+  for(let z=20;z>-47;z-=8){const stripe=new THREE.Mesh(new THREE.PlaneGeometry(.12,2.5),paint);stripe.rotation.x=-Math.PI/2;stripe.position.set(0,.006,z);scene.add(stripe);}
+  const curbMat=new THREE.MeshStandardMaterial({color:0x687070,roughness:.95});
+  box(.32,.16,74,curbMat,-10.35,.08,-12);box(.32,.16,74,curbMat,10.35,.08,-12);
+  const doorMat=new THREE.MeshStandardMaterial({color:0x26343a,roughness:.65,metalness:.25});
+  [[-23,9],[23,-8],[-23,-34],[23,-47]].forEach(([x,z])=>{const door=box(.08,2.2,1.3,doorMat,x<0?-23.35:23.35,1.1,z);door.userData.streetProp=true;});
+}
+addAlleyCleanup();
+
 // Make number keys authoritative after all legacy key handlers have run.
 addEventListener('keydown',e=>{
   if(e.code==='Digit1'){equipWeapon(loadout.primary||'knife');}
