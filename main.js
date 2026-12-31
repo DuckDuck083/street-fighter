@@ -363,6 +363,7 @@ function makeDetailedGun(kind){const g=new THREE.Group();const dark=new THREE.Me
   if(kind==='revolver'){boxPart(.28,.18,.32,steel,0,.08,-.02);const cylinder=new THREE.Mesh(new THREE.CylinderGeometry(.15,.15,.16,10),steel);cylinder.rotation.x=Math.PI/2;cylinder.position.set(0,.08,-.02);g.add(cylinder);tube(.055,.72,steel,0,.13,-.43);boxPart(.15,.4,.16,wood,0,-.2,.08);boxPart(.08,.08,.18,dark,0,-.04,-.79);}
   else if(kind==='smg'){boxPart(.28,.2,.58,dark,0,.02,-.1);boxPart(.19,.34,.22,wood,0,-.2,.05);boxPart(.13,.42,.2,dark,0,-.28,-.08);boxPart(.17,.38,.12,steel,0,-.23,-.2);tube(.045,.75,steel,0,.06,-.68);boxPart(.18,.12,.4,dark,0,.08,.28);boxPart(.24,.08,.08,steel,0,.13,-1.05);}
   else if(kind==='shotgun'){boxPart(.3,.18,.7,wood,0,-.01,.1);boxPart(.18,.22,.44,steel,0,.08,-.25);tube(.055,.78,steel,-.07,.1,-.73);tube(.055,.78,steel,.07,.1,-.73);boxPart(.12,.22,.34,wood,0,-.2,-.17);boxPart(.28,.08,.16,steel,0,.13,-1.13);}
+  else if(kind==='pistol'){boxPart(.25,.13,.48,steel,0,.08,-.12);boxPart(.2,.07,.34,dark,0,.17,-.22);boxPart(.14,.34,.16,wood,0,-.18,.05);boxPart(.06,.16,.2,dark,0,-.08,-.12);tube(.038,.42,steel,0,.1,-.55);boxPart(.18,.055,.08,steel,0,.05,-.79);}
   else {boxPart(.3,.2,.62,steel,0,.02,-.08);boxPart(.16,.4,.18,wood,0,-.21,.04);tube(.045,1.05,steel,0,.1,-.82);boxPart(.12,.12,.2,dark,0,.18,.3);if(kind==='sniper'){tube(.055,.7,dark,0,.29,-.2);boxPart(.08,.08,.18,dark,0,.29,-.55);boxPart(.22,.1,.24,dark,0,-.03,.37);}}
   const flash=new THREE.Mesh(new THREE.ConeGeometry(.1,.3,8),new THREE.MeshBasicMaterial({color:0xffc44f,transparent:true,opacity:.95}));flash.rotation.x=-Math.PI/2;flash.position.set(0,.1,-1.12);flash.visible=false;g.userData.flash=flash;g.add(flash);g.position.set(.4,-.38,-.68);g.rotation.set(-.15,-.22,.12);g.visible=false;camera.add(g);return g;}
 weaponModels.pistol=makeDetailedGun('pistol');weaponModels.revolver=makeDetailedGun('revolver');weaponModels.smg=makeDetailedGun('smg');weaponModels.shotgun=makeDetailedGun('shotgun');weaponModels.sniper=makeDetailedGun('sniper');
@@ -544,7 +545,7 @@ updateFirstPersonPresentation=function(dt){
 
 // Make the knife read as a proper first-person combat blade instead of a tiny
 // placeholder: brighter steel, a guard, and a slightly closer presentation.
-knife.scale.setScalar(1.22);knife.position.set(.3,-.34,-.62);knife.rotation.set(-.3,-.18,.12);
+knife.scale.setScalar(.62);knife.position.set(.36,-.38,-.66);knife.rotation.set(-.3,-.18,.12);
 knife.traverse(node=>{if(node.isMesh&&node.material){node.material=Array.isArray(node.material)?node.material.map(m=>m.clone()):node.material.clone();const mats=Array.isArray(node.material)?node.material:[node.material];mats.forEach(m=>{if(m.color)m.color.set(m.color.getHex()===0x202328?0x171a1d:0xe4edf0);m.metalness=.86;m.roughness=.18;});}});
 const knifeGuard=new THREE.Mesh(new THREE.BoxGeometry(.24,.055,.07),new THREE.MeshStandardMaterial({color:0x9c7040,metalness:.7,roughness:.25}));knifeGuard.position.set(0,.08,0);knife.add(knifeGuard);
 const slashTrail=new THREE.Mesh(new THREE.PlaneGeometry(1.9,.14),new THREE.MeshBasicMaterial({color:0xf4fbff,transparent:true,opacity:0,depthTest:false,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending}));slashTrail.position.set(.02,-.08,-.9);slashTrail.rotation.set(0,0,-.28);slashTrail.renderOrder=40;camera.add(slashTrail);
