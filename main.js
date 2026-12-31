@@ -607,7 +607,10 @@ try{
   if(savedLedger?.ledgerStats)Object.keys(ledgerStats).forEach(key=>{ledgerStats[key]=Math.max(0,Number(savedLedger.ledgerStats[key])||0);});
   if(savedLedger?.ledgerChallenges)ledgerChallenges={...savedLedger.ledgerChallenges};
 }catch{}
-Object.assign(weaponDefs,{revolver:{price:450},smg:{price:1100},shotgun:{price:1500},sniper:{price:2400},smoke:{price:350},adrenaline:{price:500},flashbang:{price:450},switchblade:{price:700},baseballbat:{price:900},crowbar:{price:600},brassknuckles:{price:800}});
+// Only the knife, rusty pistol, and basic med pack are immediate starters.
+// Everything else remains challenge-locked and now costs enough to feel like
+// a meaningful contract reward.
+Object.assign(weaponDefs,{medpack:{price:450},revolver:{price:900},smg:{price:2200},shotgun:{price:3000},sniper:{price:5000},smoke:{price:700},adrenaline:{price:1000},flashbang:{price:850},switchblade:{price:1400},baseballbat:{price:1800},crowbar:{price:1200},brassknuckles:{price:1600}});
 function challengeProgress(id){const c=weaponChallenges[id];return c?.immediate?1:Math.min(c?.goal||1,ledgerStats[c?.stat]||0);}
 function challengeReady(id){const c=weaponChallenges[id];return Boolean(!c||c.immediate||ownedWeapons[id]||challengeProgress(id)>=c.goal||ledgerChallenges[id]);}
 function challengeLabel(id){const c=weaponChallenges[id];if(!c||c.immediate)return 'AVAILABLE NOW';const progress=challengeProgress(id);return `${c.text} ${progress}/${c.goal}`;}
