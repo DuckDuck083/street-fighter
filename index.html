@@ -34,7 +34,17 @@
       <div id="inventory-content" class="menu-content hidden"></div>
       <div id="modes-content" class="menu-content hidden"></div>
       <div id="tutorial-content" class="menu-content hidden"></div>
-      <div id="settings-content" class="menu-content hidden"><div class="settings-panel always-open"><div class="panel-label">SETTINGS</div><label>Mouse sensitivity <input id="menu-sensitivity-slider" type="range" min="50" max="180" value="100"></label><label class="toggle-row"><input id="menu-screen-shake-toggle" type="checkbox" checked> Hit feedback</label></div></div>
+      <div id="settings-content" class="menu-content hidden"><div class="settings-panel always-open"><div class="panel-label">SETTINGS</div><label>Mouse sensitivity <input id="menu-sensitivity-slider" type="range" min="50" max="180" value="100"></label><label>Field of view <input id="menu-fov-slider" type="range" min="60" max="100" value="75"></label><label class="toggle-row"><input id="menu-screen-shake-toggle" type="checkbox" checked> Hit feedback</label><label class="toggle-row"><input id="menu-reduced-motion" type="checkbox"> Reduced weapon sway</label><label class="toggle-row"><input id="menu-high-contrast" type="checkbox"> High-contrast HUD</label><button id="menu-reset-save" class="danger-button">Reset saved data</button><p class="fine-print">This permanently clears cash, weapons, challenges, and level progress in this browser.</p></div></div>
+    </section>
+
+    <section id="dev-panel" class="dev-panel hidden">
+      <div class="eyebrow danger-label">DEVELOPER MODE // ADMIN</div>
+      <h2>Ledger Admin Panel</h2>
+      <p class="fine-print">Developer tools are active for this browser session.</p>
+      <button id="dev-cash-button" class="secondary-button">Add $5,000</button>
+      <button id="dev-unlock-button" class="secondary-button">Unlock all weapons</button>
+      <button id="dev-challenge-button" class="secondary-button">Complete all challenges</button>
+      <button id="dev-close-button" class="danger-button">Close admin panel</button>
     </section>
 
     <section id="tutorial-screen" class="screen-card hidden">

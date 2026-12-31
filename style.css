@@ -33,6 +33,10 @@ h2 { font-size: 60px; }
 .pause-card { width: min(460px, calc(100vw - 32px)); }
 .danger-label { color: var(--red); }
 .settings-panel { margin-top: 18px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,.13); color: #b9bdbb; font-size: 12px; }
+.danger-button { margin-top: 16px; padding: 10px 14px; border: 1px solid rgba(210,72,62,.7); background: rgba(93,24,25,.7); color: #ffd8d1; cursor: pointer; font: inherit; letter-spacing: .08em; text-transform: uppercase; }
+.dev-panel { position: absolute; z-index: 12; top: 50%; left: 50%; width: min(460px, calc(100vw - 40px)); transform: translate(-50%, -50%); padding: 28px; background: linear-gradient(145deg, rgba(35,17,19,.98), rgba(9,10,11,.98)); border: 1px solid rgba(226,91,80,.8); box-shadow: 0 20px 90px #000; }
+.dev-panel h2 { margin: 8px 0 12px; color: #ffe7df; }
+.dev-panel button { display: block; width: 100%; margin-top: 10px; }
 .settings-panel label { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 14px; }
 .settings-panel input[type='range'] { accent-color: var(--red); width: 170px; }
 .toggle-row { justify-content: flex-start !important; }

@@ -567,6 +567,39 @@ const ledgerHitScan=hitScan;hitScan=function(type){const weaponId=weaponMode;con
 const ledgerSniperScan=sniperPenetrationScan;sniperPenetrationScan=function(){const deadBefore=new Set(enemies.filter(e=>e.dead));ledgerSniperScan();recordLedgerKills('sniper',deadBefore);};
 const ledgerCompleteContract=completeContract;completeContract=function(){const wasStarted=started;ledgerCompleteContract();if(wasStarted){ledgerStats.contractsCompleted++;if(activeMode==='survival')ledgerStats.wavesCompleted++;announceCompletedChallenges();saveLedger();}};
 
+// Extra settings and the main-menu-only developer code.
+const ledgerSettings={fov:75,reducedMotion:false,highContrast:false};
+function applyLedgerSettings(){
+  document.querySelector('#game-shell')?.classList.toggle('high-contrast-hud',ledgerSettings.highContrast);
+  const menuFov=document.querySelector('#menu-fov-slider');if(menuFov)menuFov.value=ledgerSettings.fov;
+  const reduced=document.querySelector('#menu-reduced-motion');if(reduced)reduced.checked=ledgerSettings.reducedMotion;
+  const contrast=document.querySelector('#menu-high-contrast');if(contrast)contrast.checked=ledgerSettings.highContrast;
+  try{localStorage.setItem(`${saveKey}-settings`,JSON.stringify(ledgerSettings));}catch{}
+}
+try{Object.assign(ledgerSettings,JSON.parse(localStorage.getItem(`${saveKey}-settings`)||'{}'));}catch{}
+applyLedgerSettings();
+document.querySelector('#menu-fov-slider').oninput=e=>{ledgerSettings.fov=Number(e.target.value);applyLedgerSettings();};
+document.querySelector('#menu-reduced-motion').onchange=e=>{ledgerSettings.reducedMotion=e.target.checked;applyLedgerSettings();};
+document.querySelector('#menu-high-contrast').onchange=e=>{ledgerSettings.highContrast=e.target.checked;applyLedgerSettings();};
+document.querySelector('#menu-reset-save').onclick=()=>{
+  if(!confirm('Reset all saved Ledger data? This cannot be undone.'))return;
+  localStorage.removeItem(saveKey);localStorage.removeItem(`${saveKey}-settings`);location.reload();
+};
+const settingsAimCamera=updateAimCamera;updateAimCamera=function(dt){const target=aiming?(weaponMode==='sniper'?28:48):ledgerSettings.fov;camera.fov=THREE.MathUtils.damp(camera.fov,target,14,dt);camera.updateProjectionMatrix();};
+const settingsPresentation=updateFirstPersonPresentation;updateFirstPersonPresentation=function(dt){settingsPresentation(dt);if(ledgerSettings.reducedMotion){const model=currentFPModel();if(model){model.position.x=THREE.MathUtils.damp(model.position.x,model.userData.fpBase?.position.x??model.position.x,18,dt);model.rotation.z=THREE.MathUtils.damp(model.rotation.z,model.userData.fpBase?.rotation.z??model.rotation.z,18,dt);}}};
+let devMode=false,devBuffer='';
+function showDevPanel(){devMode=true;document.querySelector('#dev-panel').classList.remove('hidden');toast('DEVELOPER MODE ENABLED');}
+function closeDevPanel(){document.querySelector('#dev-panel').classList.add('hidden');}
+document.querySelector('#dev-cash-button').onclick=()=>{money+=5000;saveLedger();updateHUD();toast('ADMIN // $5,000 ADDED');};
+document.querySelector('#dev-unlock-button').onclick=()=>{Object.keys(weaponDefs).forEach(id=>{ownedWeapons[id]=true;if(weaponDefs[id].uses)utilityUses[id]=weaponDefs[id].uses;if(weaponDefs[id].magazine&&!ammoState[id])ammoState[id]={ammo:weaponDefs[id].magazine,reserve:weaponDefs[id].reserve};});saveLedger();updateHUD();toast('ADMIN // ALL WEAPONS UNLOCKED');};
+document.querySelector('#dev-challenge-button').onclick=()=>{Object.entries(weaponChallenges).forEach(([id,c])=>{if(c.goal){ledgerStats[c.stat]=Math.max(ledgerStats[c.stat]||0,c.goal);ledgerChallenges[id]=true;}});saveLedger();toast('ADMIN // ALL CHALLENGES COMPLETE');};
+document.querySelector('#dev-close-button').onclick=closeDevPanel;
+addEventListener('keydown',e=>{
+  const menuVisible=!started&&!document.querySelector('#start-screen')?.classList.contains('hidden');
+  if(!menuVisible)return;
+  if(e.key.length===1){devBuffer=(devBuffer+e.key.toLowerCase()).slice(-12);if(devBuffer==='mafiagametest')showDevPanel();}
+});
+
 function ledgerWeaponCard(id,action){
   const w=weaponDefs[id],owned=!!ownedWeapons[id],equipped=Object.values(loadout).includes(id),ready=challengeReady(id),c=weaponChallenges[id];
   const meta=w.slot==='utility'?`USES ${utilityUses[id]??w.uses}`:`DMG ${w.damage}${w.headDamage?` / HEAD ${w.headDamage}`:''} &nbsp; RATE ${w.fireRate}ms${w.magazine?`<br>MAG ${w.magazine} / RANGE ${w.range}`:''}`;
