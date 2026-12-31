@@ -439,11 +439,13 @@ attachWeaponAsset('shotgun','shotgun',.72,[0,Math.PI,0]);
 function attachEnemyAsset(enemy){
   if(!enemy||enemy.visualRoot)return;
   const visualRoot=new THREE.Group();visualRoot.name='enemy-visual-asset';enemy.visualRoot=visualRoot;enemy.group.add(visualRoot);
-  // Keep body/head meshes as invisible raycast hitboxes, but remove them from view.
+  // Keep the authored silhouette visible until the optional GLB is confirmed.
+  // This is important when opening index.html directly, where GLB requests can
+  // fail or return an incomplete scene.
   enemy.group.traverse(node=>{
     if(node.isMesh&&node!==visualRoot&&node.parent!==visualRoot){
-      node.visible=false;
-      if(node.material){node.material.transparent=true;node.material.opacity=0;node.material.depthWrite=false;}
+      node.visible=true;
+      if(node.material){node.material.transparent=false;node.material.opacity=1;node.material.depthWrite=true;}
     }
   });
   loadLocalGLB('enemy',root=>{
@@ -451,6 +453,7 @@ function attachEnemyAsset(enemy){
     root.rotation.y=Math.PI;root.position.y=.02;
     const tint=enemy.type==='tank'?0.78:enemy.type==='flanker'?1.08:.94;
     root.traverse(node=>{if(node.isMesh&&node.material){const materials=Array.isArray(node.material)?node.material:[node.material];materials.forEach(mat=>{if(mat.color)mat.color.multiplyScalar(tint);});}});
+    root.visible=true;
     visualRoot.add(root);
     enemy.assetModel=root;
   },()=>{
@@ -679,4 +682,17 @@ function flashEveryFirearm(group){
 const firearmWithFlash=fireSelectedGun;fireSelectedGun=function(){
   const before=ammo,gun=weaponModels[weaponMode],def=weaponDefs[weaponMode];firearmWithFlash();
   if(equippedSlot==='secondary'&&def?.slot==='secondary'&&before>0&&ammo===before-1)flashEveryFirearm(gun);
+};
+
+// Never leave a run in a half-started state if an optional visual or saved
+// item throws during contract setup. Gameplay gets a small fallback encounter.
+const guardedContractStart=beginContract;
+beginContract=function(){
+  try{guardedContractStart();}
+  catch(error){
+    console.error('Contract setup recovered:',error);
+    clearEnemies();targetCount=2;defeated=0;modeCompleteLock=false;
+    spawnEnemy(-5,-12,'rival');spawnEnemy(5,-20,'rival');
+    updateHUD();toast('CONTRACT RECOVERED // BACKUP HOSTILES DEPLOYED');
+  }
 };
