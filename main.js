@@ -21,6 +21,10 @@ let money=0,ownedWeapons={knife:true,pistol:true,medpack:true},loadout={primary:
 let equippedSlot='primary',adrenalineUntil=0,aiming=false;
 let shotWeapon='pistol';
 try{const saved=JSON.parse(localStorage.getItem(saveKey)||'null');if(saved){contractIndex=Math.max(0,(saved.level||1)-1);if(saved.difficulty)difficulty=saved.difficulty;if(saved.money!=null)money=saved.money;if(saved.ownedWeapons)ownedWeapons={...ownedWeapons,...saved.ownedWeapons};if(saved.loadout)loadout={...loadout,...saved.loadout};if(saved.ammoState)ammoState={...ammoState,...saved.ammoState};if(saved.utilityUses)utilityUses={...utilityUses,...saved.utilityUses};if(saved.loadout?.melee&&!saved.loadout.primary){loadout.primary=saved.loadout.melee;delete loadout.melee;}const status=document.querySelector('#save-status');if(status)status.textContent=`Saved progress: level ${contractIndex+1}`;}}catch{}
+// These are permanent starter items; old saves cannot remove them.
+ownedWeapons.knife=true;ownedWeapons.pistol=true;ownedWeapons.medpack=true;
+if(!ownedWeapons[loadout.primary])loadout.primary='knife';if(!ownedWeapons[loadout.secondary])loadout.secondary='pistol';if(!ownedWeapons[loadout.utility])loadout.utility='medpack';
+if(!Number.isFinite(utilityUses.medpack)||utilityUses.medpack<1)utilityUses.medpack=2;
 const contracts = [
   { name: 'Clear the block', count: 4, flavor: 'Four debts. One alley.' },
   { name: 'Silence the runners', count: 5, flavor: 'Nobody leaves the district.' },
