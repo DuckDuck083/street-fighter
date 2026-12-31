@@ -304,7 +304,7 @@ equipWeapon=function(id){
   Object.values(weaponModels).forEach(model=>model.visible=false);
   Object.values(meleeModels).forEach(model=>model.visible=false);
   Object.values(utilityModels).forEach(model=>model.visible=false);
-  knife.visible=false;medPackModel.visible=false;setAiming(false);
+  knife.visible=false;pistol.visible=false;medPackModel.visible=false;setAiming(false);
   if(def.slot==='utility'){
     equippedSlot='utility';weaponMode='knife';
     if(utilityModels[id])utilityModels[id].visible=true;
@@ -367,6 +367,7 @@ function makeDetailedGun(kind){const g=new THREE.Group();const dark=new THREE.Me
   else {boxPart(.3,.2,.62,steel,0,.02,-.08);boxPart(.16,.4,.18,wood,0,-.21,.04);tube(.045,1.05,steel,0,.1,-.82);boxPart(.12,.12,.2,dark,0,.18,.3);if(kind==='sniper'){tube(.055,.7,dark,0,.29,-.2);boxPart(.08,.08,.18,dark,0,.29,-.55);boxPart(.22,.1,.24,dark,0,-.03,.37);}}
   const flash=new THREE.Mesh(new THREE.ConeGeometry(.1,.3,8),new THREE.MeshBasicMaterial({color:0xffc44f,transparent:true,opacity:.95}));flash.rotation.x=-Math.PI/2;flash.position.set(0,.1,-1.12);flash.visible=false;g.userData.flash=flash;g.add(flash);g.position.set(.4,-.38,-.68);g.rotation.set(-.15,-.22,.12);g.visible=false;camera.add(g);return g;}
 weaponModels.pistol=makeDetailedGun('pistol');weaponModels.revolver=makeDetailedGun('revolver');weaponModels.smg=makeDetailedGun('smg');weaponModels.shotgun=makeDetailedGun('shotgun');weaponModels.sniper=makeDetailedGun('sniper');
+pistol.visible=false;
 
 // Procedural visual pass: detailed materials and props keep the game self-contained and browser-friendly.
 function urbanTexture(kind){const c=document.createElement('canvas');c.width=256;c.height=256;const x=c.getContext('2d');if(kind==='brick'){x.fillStyle='#403331';x.fillRect(0,0,256,256);for(let y=0;y<256;y+=24){const offset=(y/24%2)*18;for(let xx=-offset;xx<256;xx+=54){x.fillStyle=['#573b36','#4a3431','#65433a'][Math.floor(Math.random()*3)];x.fillRect(xx+2,y+2,50,19);x.strokeStyle='rgba(17,20,20,.45)';x.strokeRect(xx+2,y+2,50,19);}}}else if(kind==='concrete'){x.fillStyle='#596062';x.fillRect(0,0,256,256);for(let i=0;i<90;i++){x.fillStyle=`rgba(18,24,25,${.08+Math.random()*.16})`;x.fillRect(Math.random()*256,Math.random()*256,1+Math.random()*9,1+Math.random()*3);}}else{x.fillStyle='#20282a';x.fillRect(0,0,256,256);for(let i=0;i<180;i++){x.fillStyle=`rgba(125,145,143,${.06+Math.random()*.13})`;x.fillRect(Math.random()*256,Math.random()*256,1+Math.random()*5,1+Math.random()*2);}x.strokeStyle='rgba(190,205,198,.14)';for(let i=0;i<9;i++){x.beginPath();x.moveTo(Math.random()*256,Math.random()*256);x.lineTo(Math.random()*256,Math.random()*256);x.stroke();}}const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;return t;}
@@ -793,5 +794,12 @@ update=function(dt){
 
 updateModeAI=function(dt){
   if(!started||paused)return;const now=performance.now();
-  for(const e of enemies){if(e.dead||e.friendly)continue;const dx=camera.position.x-e.group.position.x,dz=camera.position.z-e.group.position.z;const dist=Math.hypot(dx,dz);if(dist>1.5){const inv=1/Math.max(dist,.001);const speed=difficulty.enemySpeed*(e.type==='tank'?.82:e.role==='hitman'?1.15:1);const nx=e.group.position.x+dx*inv*speed*dt,nz=e.group.position.z+dz*inv*speed*dt;if(!blockedAt(nx,nz,.42)){e.group.position.x=nx;e.group.position.z=nz;}else if(!blockedAt(nx,e.group.position.z,.42))e.group.position.x=nx;else if(!blockedAt(e.group.position.x,nz,.42))e.group.position.z=nz;e.group.rotation.y=Math.atan2(dx,dz);}else if(now>e.attackAt){e.attackAt=now+1250;takeDamage((e.spec?.damage||difficulty.enemyDamage)*.55);}}
+  for(const e of enemies){if(e.dead){e.group.visible=false;continue;}if(e.friendly)continue;const dx=camera.position.x-e.group.position.x,dz=camera.position.z-e.group.position.z;const dist=Math.hypot(dx,dz);if(dist>1.5){const inv=1/Math.max(dist,.001);const speed=difficulty.enemySpeed*(e.type==='tank'?.82:e.role==='hitman'?1.15:1);const nx=e.group.position.x+dx*inv*speed*dt,nz=e.group.position.z+dz*inv*speed*dt;if(!blockedAt(nx,nz,.42)){e.group.position.x=nx;e.group.position.z=nz;}else if(!blockedAt(nx,e.group.position.z,.42))e.group.position.x=nx;else if(!blockedAt(e.group.position.x,nz,.42))e.group.position.z=nz;e.group.rotation.y=Math.atan2(dx,dz);}else if(now>e.attackAt){e.attackAt=now+1250;takeDamage((e.spec?.damage||difficulty.enemyDamage)*.55);}}
 };
+
+// Make number keys authoritative after all legacy key handlers have run.
+addEventListener('keydown',e=>{
+  if(e.code==='Digit1'){equipWeapon(loadout.primary||'knife');}
+  if(e.code==='Digit2'){equipWeapon(loadout.secondary||'pistol');}
+  if(e.code==='Digit3'){equipWeapon(loadout.utility||'medpack');}
+});
