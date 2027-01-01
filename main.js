@@ -612,7 +612,7 @@ try{
   if(savedLedger?.ledgerStats)Object.keys(ledgerStats).forEach(key=>{ledgerStats[key]=Math.max(0,Number(savedLedger.ledgerStats[key])||0);});
   if(savedLedger?.ledgerChallenges)ledgerChallenges={...savedLedger.ledgerChallenges};
 }catch{}
-const traitPrice=90000;
+const traitPrice=10000;
 const traitDefs={
   longStride:{name:'Long Stride',description:'Move faster on foot, whether walking or sprinting.',effect:'Movement speed +15%.'},
   ironLungs:{name:'Iron Lungs',description:'Keep your sprint going longer before stamina runs dry.',effect:'Sprint stamina drain reduced.'},
