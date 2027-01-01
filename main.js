@@ -28,12 +28,12 @@ const weaponDefs={
   tommygun:{name:'Tommy Gun',slot:'secondary',price:900,damage:20,headDamage:42,fireRate:75,range:24,magazine:50,reserve:150,reload:1650,description:'High-capacity automatic machine gun with a fast firing speed.'},
   shotgun:{name:'Shotgun',slot:'secondary',price:900,damage:75,headDamage:95,fireRate:550,range:14,magazine:5,reserve:15,reload:1400,description:'Close-range street sweeper with serious stopping power.'},
   sniper:{name:'Contract Sniper',slot:'secondary',price:0,damage:220,headDamage:500,fireRate:600,range:70,magazine:5,reserve:15,reload:1500,description:'Extremely powerful scoped rifle issued for Hitman contracts.'},
-  smoke:{name:'Smoke Grenade',slot:'utility',price:180,uses:2,description:'Breaks sightlines for a few seconds.'},
   medpack:{name:'First Aid Kit',slot:'utility',price:220,uses:2,description:'Restores 35 health. Two field uses.'},
   adrenaline:{name:'Adrenaline Shot',slot:'utility',price:240,uses:3,description:'Refills stamina and boosts movement briefly.'},
-  flashbang:{name:'Flashbang',slot:'utility',price:200,uses:2,description:'Confuses enemies for a moment.'}
+  molotov:{name:'Molotov Cocktail',slot:'utility',price:8500,uses:2,description:'Vintage firebomb. Creates a burning area that damages enemies over time.'},
+  throwingknife:{name:'Throwing Knife',slot:'utility',price:7000,uses:3,description:'Three fast silent throws with strong single-target damage.'}
 };
-Object.assign(weaponDefs,{molotov:{name:'Molotov Cocktail',slot:'utility',price:8500,uses:2,description:'Vintage firebomb. Creates a burning area that damages enemies over time.'}});
+delete weaponDefs.smoke;delete weaponDefs.flashbang;
 let money=0,ownedWeapons={knife:true,pistol:true,medpack:true},loadout={primary:'knife',secondary:'pistol',utility:'medpack'},ammoState={pistol:{ammo:6,reserve:10},revolver:{ammo:6,reserve:10},smg:{ammo:24,reserve:48},tommygun:{ammo:50,reserve:150},shotgun:{ammo:5,reserve:15},sniper:{ammo:5,reserve:15}},utilityUses={medpack:2};
 let equippedSlot='primary',adrenalineUntil=0,aiming=false;
 let shotWeapon='pistol';
@@ -41,6 +41,7 @@ try{const saved=JSON.parse(localStorage.getItem(saveKey)||'null');if(saved){cont
 // These are permanent starter items; old saves cannot remove them.
 ownedWeapons.knife=true;ownedWeapons.pistol=true;ownedWeapons.medpack=true;
 if(!ownedWeapons[loadout.primary])loadout.primary='knife';if(!ownedWeapons[loadout.secondary])loadout.secondary='pistol';if(!ownedWeapons[loadout.utility])loadout.utility='medpack';
+if(!weaponDefs[loadout.utility]||weaponDefs[loadout.utility].slot!=='utility')loadout.utility='medpack';delete ownedWeapons.smoke;delete ownedWeapons.flashbang;delete utilityUses.smoke;delete utilityUses.flashbang;
 if(!Number.isFinite(utilityUses.medpack)||utilityUses.medpack<1)utilityUses.medpack=2;
 const contracts = [
   { name: 'Clear the block', count: 4, flavor: 'Four debts. One alley.' },
@@ -190,7 +191,7 @@ function addNeighborhoodDecor(){
 }
 function modeMenuCard(id){const m=modeDefs[id];return `<article class="weapon-card mode-card ${activeMode===id?'selected':''}" data-mode="${id}"><div class="slot-label">CONTRACT TYPE</div><h3>${m.name}</h3><p>${m.description}</p><div class="mode-reward">BASE PAY $${m.reward}</div></article>`;}
 function renderModeMenu(){document.querySelector('#modes-content').innerHTML=`<div class="money-display">SELECT A CONTRACT TYPE</div><div class="armory-grid">${Object.keys(modeDefs).map(modeMenuCard).join('')}</div>`;document.querySelectorAll('[data-mode]').forEach(card=>card.onclick=()=>{activeMode=card.dataset.mode;renderModeMenu();toast(`${modeDefs[activeMode].name} selected`);});}
-const tutorialLessons=[['MOVE','WASD moves through the neighborhood. Hold SHIFT to sprint. SPACE jumps. Mouse-look is enabled after you press play.'],['MELEE','Press 1 for the knife. LMB performs a sweeping slash; RMB performs a slower, higher-damage jab.'],['GUNS','Press 2 for your gun. LMB fires, R reloads, and headshots deal critical damage.'],['UTILITY','Press 3 for your utility. LMB uses the equipped first aid kit, smoke, flashbang, or adrenaline shot.'],['CONTRACTS','Clear objectives, collect cash, and use the safehouse Loadout, Shop, and Inventory screens between contracts.']];
+const tutorialLessons=[['MOVE','WASD moves through the neighborhood. Hold SHIFT to sprint. SPACE jumps. Mouse-look is enabled after you press play.'],['MELEE','Press 1 for the knife. LMB performs a sweeping slash; RMB performs a slower, higher-damage jab.'],['GUNS','Press 2 for your gun. LMB fires, R reloads, and headshots deal critical damage.'],['UTILITY','Press 3 for your utility. LMB uses first aid kits, adrenaline, Molotovs, or throwing knives.'],['CONTRACTS','Clear objectives, collect cash, and use the safehouse Loadout, Shop, and Inventory screens between contracts.']];
 function renderTutorialMenu(){document.querySelector('#tutorial-content').innerHTML=`<div class="money-display">A SHORT FIELD GUIDE</div><div class="tutorial-step"><b>WHAT YOU WILL LEARN</b><p>Movement, combat, utilities, contracts, and the safehouse economy.</p></div><button class="primary-button" id="tutorial-start-button">Start tutorial</button>`;document.querySelector('#tutorial-start-button').onclick=()=>startTutorial();}
 function renderMenu(name){document.querySelectorAll('.menu-content').forEach(el=>el.classList.add('hidden'));const content=document.querySelector(`#${name}-content`);if(content)content.classList.remove('hidden');document.querySelector('#menu-panel-title').textContent=name==='modes'?'Game Modes':name==='tutorial'?'Tutorial':name[0].toUpperCase()+name.slice(1);document.querySelector('#menu-panel').classList.remove('hidden');document.querySelector('#start-screen').classList.add('menu-dim');if(name==='loadout')renderLoadout();if(name==='shop')renderShop();if(name==='inventory')renderInventory();if(name==='modes')renderModeMenu();if(name==='tutorial')renderTutorialMenu();}
 function updateModeHUD(){const mode=modeDefs[activeMode];const modeEl=document.querySelector('#mode-value');if(modeEl)modeEl.textContent=mode.name.toUpperCase();const wavePanel=document.querySelector('#wave-panel');if(!wavePanel)return;wavePanel.classList.toggle('hidden',activeMode!=='survival');if(activeMode==='survival'){const types=rosterForWave(modeWave).map(id=>enemyRoster[id].short).join(' / ');document.querySelector('#wave-title').textContent=`WAVE ${modeWave}`;document.querySelector('#wave-upcoming').textContent=`AVAILABLE: ${types}`;const remaining={};enemies.forEach(e=>{if(!e.dead)remaining[e.role]=(remaining[e.role]||0)+1;});document.querySelector('#wave-remaining').textContent='ON STREET: '+(Object.entries(remaining).map(([id,n])=>`${n} ${enemyRoster[id]?.short||id}`).join(' / ')||'CLEAR');}}
@@ -306,9 +307,9 @@ function fireSelectedGun(){const now=performance.now(),def=weaponDefs[weaponMode
 let smgTriggerTimer=null;addEventListener('mousedown',e=>{if(e.button!==0||!started||paused||equippedSlot!=='secondary'||weaponMode!=='smg')return;if(smgTriggerTimer)clearInterval(smgTriggerTimer);smgTriggerTimer=setInterval(()=>{if(!started||paused||weaponMode!=='smg'){clearInterval(smgTriggerTimer);smgTriggerTimer=null;return;}fireSelectedGun();},weaponDefs.smg.fireRate);});addEventListener('mouseup',e=>{if(e.button===0&&smgTriggerTimer){clearInterval(smgTriggerTimer);smgTriggerTimer=null;}});addEventListener('blur',()=>{if(smgTriggerTimer){clearInterval(smgTriggerTimer);smgTriggerTimer=null;}});
 
 // Compatibility polish: keep every melee model in the melee slot and make utilities visible in first person.
-function makeUtilityProp(kind){const g=new THREE.Group();const colors={smoke:0x59666b,flashbang:0xd9d3ad,adrenaline:0x46b6a2};const body=new THREE.Mesh(new THREE.CylinderGeometry(.11,.14,.3,8),new THREE.MeshStandardMaterial({color:colors[kind],roughness:.6,metalness:.25}));body.rotation.z=Math.PI/2;const cap=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.045,8),new THREE.MeshStandardMaterial({color:0x25292b,metalness:.5}));cap.rotation.z=Math.PI/2;cap.position.x=-.17;g.add(body,cap);g.position.set(.38,-.4,-.68);g.rotation.set(-.2,-.2,.1);g.visible=false;camera.add(g);return g;}
+function makeUtilityProp(kind){const g=new THREE.Group();const colors={adrenaline:0x46b6a2,throwingknife:0xb9c4c6};const body=new THREE.Mesh(new THREE.CylinderGeometry(.11,.14,.3,8),new THREE.MeshStandardMaterial({color:colors[kind]||0x59666b,roughness:.6,metalness:.25}));body.rotation.z=Math.PI/2;const cap=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.045,8),new THREE.MeshStandardMaterial({color:0x25292b,metalness:.5}));cap.rotation.z=Math.PI/2;cap.position.x=-.17;g.add(body,cap);if(kind==='throwingknife'){body.scale.set(.45,.7,.45);body.rotation.z=-.75;const blade=new THREE.Mesh(new THREE.BoxGeometry(.035,.38,.07),new THREE.MeshStandardMaterial({color:0xdce5e6,metalness:.85,roughness:.16}));blade.position.set(.12,.16,0);blade.rotation.z=-.35;g.add(blade);}g.position.set(.38,-.4,-.68);g.rotation.set(-.2,-.2,.1);g.visible=false;camera.add(g);return g;}
 function makeMolotovModel(){const g=new THREE.Group();const glass=new THREE.MeshStandardMaterial({color:0x5a261d,roughness:.35,metalness:.1});const bottle=new THREE.Mesh(new THREE.CylinderGeometry(.12,.16,.34,10),glass);const neck=new THREE.Mesh(new THREE.CylinderGeometry(.07,.08,.16,10),glass);neck.position.y=.23;const cork=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.07,8),new THREE.MeshStandardMaterial({color:0x7a4b2a,roughness:1}));cork.position.y=.345;const rag=new THREE.Mesh(new THREE.ConeGeometry(.075,.2,6),new THREE.MeshBasicMaterial({color:0xd8b879}));rag.position.y=.47;rag.rotation.z=.16;g.add(bottle,neck,cork,rag);g.position.set(.38,-.4,-.68);g.rotation.set(-.2,-.2,.1);g.visible=false;camera.add(g);return g;}
-const utilityModels={medpack:medPackModel,smoke:makeUtilityProp('smoke'),flashbang:makeUtilityProp('flashbang'),adrenaline:makeUtilityProp('adrenaline'),molotov:makeMolotovModel()};
+const utilityModels={medpack:medPackModel,adrenaline:makeUtilityProp('adrenaline'),molotov:makeMolotovModel(),throwingknife:makeUtilityProp('throwingknife')};
 const equipWeaponVisualFix=equipWeapon;equipWeapon=function(id){const def=weaponDefs[id];if(!def||!ownedWeapons[id]){toast('Item not owned');return;}Object.values(weaponModels).forEach(model=>model.visible=false);Object.values(meleeModels).forEach(model=>model.visible=false);Object.values(utilityModels).forEach(model=>model.visible=false);setAiming(false);if(def.slot==='utility'){equippedSlot='utility';weaponMode='knife';if(utilityModels[id])utilityModels[id].visible=true;updateHUD();toast(`${def.name} ready`);return;}equippedSlot=def.slot;weaponMode=id;if(def.slot==='primary'){setMeleeVisibility(id);}else{const state=ammoState[id]||(ammoState[id]={ammo:def.magazine,reserve:def.reserve});ammo=state.ammo;reserveAmmo=state.reserve;if(weaponModels[id])weaponModels[id].visible=true;}updateHUD();saveArmory();toast(`${def.name} equipped`);};
 const useUtilityBase=useUtility;useUtility=function(){const id=loadout.utility;useUtilityBase();if((utilityUses[id]??0)<=0)return;const model=utilityModels[id];if(model){model.visible=false;setTimeout(()=>{if(started&&equippedSlot==='utility')model.visible=true;},420);}};
 
@@ -359,12 +360,12 @@ const rangeSteps=[
   ['SMG','SMG equipped. Hold LMB to spray. It has light damage but controls crowds with speed.','Try the SMG'],
   ['SHOTGUN','Shotgun equipped. LMB fires a visible spread of pellets; head pellets can score critical hits.','Try the shotgun'],
   ['REVOLVER','Revolver equipped. It fires slowly and hits harder than the rusty pistol, but ammo is limited.','Try the revolver'],
-  ['UTILITY BAY','Smoke breaks sightlines, flashbang blinds targets, adrenaline gives a dramatic speed boost, and first aid kits restore health. Press 3, then LMB.','Try the utilities'],
+  ['UTILITY BAY','Adrenaline gives a dramatic speed boost, Molotovs burn an area, and throwing knives hit targets at range. Press 3, then LMB.','Try the utilities'],
   ['READY FOR THE STREET','You have handled every weapon station. Press the button to leave the range and take a real contract.','Enter the streets']
 ];
 function showTutorialRangeStep(){const step=rangeSteps[tutorialIndex];const panel=document.querySelector('#tutorial-screen');document.querySelector('#tutorial-step').innerHTML=`<b>${step[0]}</b><p>${step[1]}</p>`;document.querySelector('#tutorial-next').textContent=step[2];panel.classList.remove('hidden');}
-function equipTutorialStation(){const ids=['knife','knife','switchblade','baseballbat','crowbar','brassknuckles','pistol','smg','shotgun','revolver','smoke'];const id=ids[tutorialIndex];if(id==='smoke'){loadout.utility='smoke';equipWeapon('smoke');}else{equipWeapon(id);}}
-function startTutorialRange(){tutorialLive=true;activeMode='tutorial';tutorialIndex=0;tutorialBackup={ownedWeapons:{...ownedWeapons},loadout:{...loadout},ammoState:JSON.parse(JSON.stringify(ammoState)),utilityUses:{...utilityUses}};['knife','pistol','revolver','smg','shotgun','switchblade','baseballbat','crowbar','brassknuckles','smoke','medpack','adrenaline','flashbang'].forEach(id=>ownedWeapons[id]=true);Object.keys(weaponDefs).forEach(id=>{if(weaponDefs[id].magazine&&!ammoState[id])ammoState[id]={ammo:weaponDefs[id].magazine,reserve:weaponDefs[id].reserve};if(weaponDefs[id].uses&&!utilityUses[id])utilityUses[id]=weaponDefs[id].uses;});loadout={primary:'knife',secondary:'pistol',utility:'medpack'};startGame();document.exitPointerLock?.();for(const e of enemies){e.rangeDummy=true;e.rangeHome=e.group.position.clone();e.friendly=true;e.aggro=false;e.attackAt=Infinity;e.displayName='PRACTICE DUMMY';}showTutorialRangeStep();}
+function equipTutorialStation(){const ids=['knife','knife','switchblade','baseballbat','crowbar','brassknuckles','pistol','smg','shotgun','revolver','throwingknife'];const id=ids[tutorialIndex];if(id==='throwingknife'){loadout.utility='throwingknife';equipWeapon('throwingknife');}else{equipWeapon(id);}}
+function startTutorialRange(){tutorialLive=true;activeMode='tutorial';tutorialIndex=0;tutorialBackup={ownedWeapons:{...ownedWeapons},loadout:{...loadout},ammoState:JSON.parse(JSON.stringify(ammoState)),utilityUses:{...utilityUses}};['knife','pistol','revolver','smg','shotgun','switchblade','baseballbat','crowbar','brassknuckles','medpack','adrenaline','molotov','throwingknife'].forEach(id=>ownedWeapons[id]=true);Object.keys(weaponDefs).forEach(id=>{if(weaponDefs[id].magazine&&!ammoState[id])ammoState[id]={ammo:weaponDefs[id].magazine,reserve:weaponDefs[id].reserve};if(weaponDefs[id].uses&&!utilityUses[id])utilityUses[id]=weaponDefs[id].uses;});loadout={primary:'knife',secondary:'pistol',utility:'medpack'};startGame();document.exitPointerLock?.();for(const e of enemies){e.rangeDummy=true;e.rangeHome=e.group.position.clone();e.friendly=true;e.aggro=false;e.attackAt=Infinity;e.displayName='PRACTICE DUMMY';}showTutorialRangeStep();}
 function finishTutorialRange(){tutorialLive=false;document.querySelector('#tutorial-screen').classList.add('hidden');if(tutorialBackup){ownedWeapons=tutorialBackup.ownedWeapons;loadout=tutorialBackup.loadout;ammoState=tutorialBackup.ammoState;utilityUses=tutorialBackup.utilityUses;tutorialBackup=null;}activeMode='survival';startGame();}
 function advanceTutorialRange(){if(!tutorialLive){startTutorialRange();return;}if(tutorialIndex>=rangeSteps.length-1){finishTutorialRange();return;}tutorialIndex++;equipTutorialStation();showTutorialRangeStep();}
 startTutorial=startTutorialRange;advanceTutorial=advanceTutorialRange;document.querySelector('#tutorial-next').onclick=advanceTutorialRange;
@@ -612,10 +613,9 @@ const weaponChallenges={
   baseballbat:{immediate:true},
   crowbar:{stat:'meleeKills',goal:16,text:'Complete 16 eliminations with melee attacks.'},
   brassknuckles:{stat:'meleeKills',goal:12,text:'Get 12 eliminations with any melee weapon.'},
-  smoke:{stat:'contractsCompleted',goal:2,text:'Complete 2 contracts.'},
   molotov:{stat:'contractsCompleted',goal:4,text:'Complete 4 contracts with utility available.'},
   adrenaline:{immediate:true},
-  flashbang:{stat:'contractsCompleted',goal:2,text:'Complete 2 contracts.'}
+  throwingknife:{stat:'totalKills',goal:10,text:'Get 10 eliminations with any weapon.'}
 };
 const ledgerStats={totalKills:0,pistolKills:0,smgKills:0,closeRangeKills:0,longRangeKills:0,meleeKills:0,batHits:0,knuckleKills:0,contractsCompleted:0,wavesCompleted:0};
 let ledgerChallenges={};
@@ -644,9 +644,9 @@ function traitActive(id){return equippedTrait===id;}
 // Only the knife, rusty pistol, and basic med pack are immediate starters.
 // Everything else remains challenge-locked and now costs enough to feel like
 // a meaningful contract reward.
-const priceOverrides={medpack:1500,revolver:3000,smg:7000,tommygun:10500,shotgun:9000,sniper:15000,smoke:3000,adrenaline:4000,flashbang:3500,switchblade:5200,baseballbat:6500,crowbar:4500,brassknuckles:5800};
+const priceOverrides={medpack:1500,revolver:7000,smg:9500,tommygun:13000,shotgun:10000,sniper:19000,molotov:6000,adrenaline:5000,throwingknife:7000,switchblade:6000,baseballbat:5500,crowbar:7000,brassknuckles:7000};
 Object.entries(priceOverrides).forEach(([id,price])=>{if(weaponDefs[id])weaponDefs[id].price=price;});
-Object.values(weaponDefs).forEach(def=>{if(def.price>0)def.price=Math.round(def.price*.7);});
+Object.values(weaponDefs).forEach(def=>{if(def.price>0)def.price=Math.round(def.price);});
 ['pistol','revolver','smg','tommygun','shotgun','sniper'].forEach(id=>{const def=weaponDefs[id];if(def){def.damage=Math.round(def.damage*.6);if(def.headDamage)def.headDamage=Math.round(def.headDamage*.6);}});
 function challengeProgress(id){const c=weaponChallenges[id];return c?.immediate?1:Math.min(c?.goal||1,ledgerStats[c?.stat]||0);}
 function challengeReady(id){const c=weaponChallenges[id];return Boolean(!c||c.immediate||ownedWeapons[id]||challengeProgress(id)>=c.goal||ledgerChallenges[id]);}
@@ -827,14 +827,25 @@ fireSelectedGun=function(){
   saveArmory();updateHUD();
 };
 
+function throwUtilityKnife(){
+  const origin=camera.getWorldPosition(new THREE.Vector3()),dir=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion).normalize();
+  const ray=new THREE.Raycaster(origin,dir,0,18),targets=[];for(const e of enemies){if(!e.dead)targets.push(e.body,e.head);}
+  const hit=ray.intersectObjects(targets,false)[0];const end=hit?.point||origin.clone().addScaledVector(dir,18);
+  const knifeMesh=new THREE.Mesh(new THREE.BoxGeometry(.045,.045,.48),new THREE.MeshStandardMaterial({color:0xdce5e6,metalness:.85,roughness:.16}));knifeMesh.position.copy(origin);knifeMesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,-1),dir);scene.add(knifeMesh);
+  const startedAt=performance.now(),travel=()=>{const p=Math.min(1,(performance.now()-startedAt)/130);knifeMesh.position.lerpVectors(origin,end,p);if(p<1)requestAnimationFrame(travel);else{scene.remove(knifeMesh);knifeMesh.geometry.dispose();knifeMesh.material.dispose();}};requestAnimationFrame(travel);
+  if(!hit)return;
+  const enemy=enemies.find(e=>e.body===hit.object||e.head===hit.object);if(!enemy)return;const headshot=hit.object===enemy.head;enemy.health-=headshot?66:44;enemy.hitUntil=performance.now()+260;impactMark(enemy,headshot);bloodBurst(enemy,headshot);sound('hit');
+  if(enemy.health<=0&&!enemy.dead){enemy.dead=true;defeated++;toast('THROWING KNIFE // TARGET HANDLED');if(defeated>=targetCount)setTimeout(completeContract,250);}
+  updateHUD();
+}
+
 useUtility=function(){
   if(!started||paused||equippedSlot!=='utility')return;
   const id=loadout.utility,uses=utilityUses[id]??0;if(uses<=0){toast('Utility depleted');return;}
   utilityUses[id]=uses-1;
   if(id==='medpack')player.health=Math.min(100,player.health+35);
   if(id==='adrenaline'){player.stamina=100;adrenalineUntil=performance.now()+5000;}
-  if(id==='flashbang'){const flash=document.querySelector('#utility-flash');if(flash){flash.classList.remove('utility-flash-active');flash.style.opacity='0';void flash.offsetWidth;flash.classList.add('utility-flash-active');setTimeout(()=>{flash.classList.remove('utility-flash-active');flash.style.opacity='0';},700);}}
-  if(id==='smoke'){const cloud=new THREE.Mesh(new THREE.SphereGeometry(2.2,12,8),new THREE.MeshBasicMaterial({color:0x566064,transparent:true,opacity:.62,depthWrite:false}));cloud.position.copy(camera.position);cloud.position.y=.9;scene.add(cloud);utilityEffects.push({mesh:cloud,until:performance.now()+5000,smoke:true});}
+  if(id==='throwingknife')throwUtilityKnife();
   if(id==='molotov')createMolotovFire();
   saveArmory();updateHUD();toast(`${weaponDefs[id]?.name||'Utility'} used`);
 };
@@ -846,7 +857,7 @@ function createMolotovFire(){
   const ground=new THREE.Mesh(new THREE.CylinderGeometry(2.25,2.45,.035,16),new THREE.MeshBasicMaterial({color:0xff6a1a,transparent:true,opacity:.68,depthWrite:false}));
   group.add(ground);
   for(let i=0;i<7;i++){const flame=new THREE.Mesh(new THREE.ConeGeometry(.22+Math.random()*.2,.8+Math.random()*.6,7),new THREE.MeshBasicMaterial({color:i%2?0xffb21c:0xff3b16,transparent:true,opacity:.88,depthWrite:false}));flame.position.set((Math.random()-.5)*2.5,.35+Math.random()*.25,(Math.random()-.5)*2.5);group.add(flame);}
-  const smoke=new THREE.Mesh(new THREE.SphereGeometry(1.35,10,8),new THREE.MeshBasicMaterial({color:0x252525,transparent:true,opacity:.38,depthWrite:false}));smoke.position.y=1.25;group.add(smoke);scene.add(group);
+  const smoke=new THREE.Mesh(new THREE.SphereGeometry(2.2,12,10),new THREE.MeshBasicMaterial({color:0x252525,transparent:true,opacity:.46,depthWrite:false}));smoke.position.y=1.65;group.add(smoke);scene.add(group);
   utilityEffects.push({mesh:group,until:performance.now()+5200,fire:true,nextDamage:0});
   toast('MOLOTOV IMPACT // AREA BURNING');
 }
@@ -1064,7 +1075,7 @@ updateModeAI=function(dt){
 
 // Final shop controller. Keep the shop list explicit and bind one reliable
 // click path so legacy menu handlers cannot double-charge or leave stale cards.
-const shopWeaponIds=['knife','pistol','revolver','smg','tommygun','shotgun','sniper','switchblade','baseballbat','crowbar','brassknuckles','medpack','smoke','molotov','adrenaline','flashbang'];
+const shopWeaponIds=['knife','pistol','revolver','smg','tommygun','shotgun','sniper','switchblade','baseballbat','crowbar','brassknuckles','medpack','molotov','adrenaline','throwingknife'];
 renderShop=function(){
   const content=document.querySelector('#shop-content');
   if(!content)return;
