@@ -611,14 +611,14 @@ const weaponChallenges={
   pistol:{immediate:true},
   medpack:{immediate:true},
   revolver:{immediate:true},
-  smg:{stat:'smgKills',goal:18,text:'Get 18 eliminations with the SMG.'},
-  tommygun:{stat:'smgKills',goal:28,text:'Get 28 eliminations with automatic guns.'},
-  shotgun:{stat:'closeRangeKills',goal:8,text:'Get 8 close-range eliminations within 7m.'},
-  sniper:{stat:'longRangeKills',goal:6,text:'Get 6 long-range eliminations beyond 18m.'},
+  smg:{stat:'pistolKills',goal:18,text:'Get 18 eliminations with the Pistol to prove your aim.'},
+  tommygun:{stat:'smgKills',goal:28,text:'Get 28 eliminations with the SMG to master automatic fire.'},
+  shotgun:{stat:'closeRangeKills',goal:8,text:'Get 8 close-range eliminations within 7m using any weapon.'},
+  sniper:{stat:'longRangeKills',goal:6,text:'Get 6 long-range eliminations beyond 18m using any weapon.'},
   switchblade:{stat:'meleeKills',goal:12,text:'Complete 12 eliminations with melee attacks.'},
   baseballbat:{immediate:true},
   crowbar:{stat:'meleeKills',goal:16,text:'Complete 16 eliminations with melee attacks.'},
-  brassknuckles:{stat:'knuckleKills',goal:12,text:'Get 12 eliminations with brass knuckles.'},
+  brassknuckles:{stat:'meleeKills',goal:12,text:'Get 12 eliminations with any melee weapon.'},
   smoke:{stat:'contractsCompleted',goal:2,text:'Complete 2 contracts.'},
   molotov:{stat:'contractsCompleted',goal:4,text:'Complete 4 contracts with utility available.'},
   adrenaline:{immediate:true},
@@ -633,7 +633,7 @@ try{
   if(savedLedger?.ledgerChallenges)ledgerChallenges={...savedLedger.ledgerChallenges};
   if(Number.isFinite(savedLedger?.survivalCheckpoint))survivalCheckpoint=Math.max(1,Math.floor(savedLedger.survivalCheckpoint));
 }catch{}
-const traitPrice=17500;
+const traitPrice=12250;
 const traitDefs={
   longStride:{name:'Long Stride',description:'Move faster on foot, whether walking or sprinting.',effect:'Movement speed +15%.'},
   ironLungs:{name:'Iron Lungs',description:'Keep your sprint going longer before stamina runs dry.',effect:'Sprint stamina drain reduced.'},
@@ -653,7 +653,7 @@ function traitActive(id){return equippedTrait===id;}
 // a meaningful contract reward.
 const priceOverrides={medpack:1500,revolver:3000,smg:7000,tommygun:10500,shotgun:9000,sniper:15000,smoke:3000,adrenaline:4000,flashbang:3500,switchblade:5200,baseballbat:6500,crowbar:4500,brassknuckles:5800};
 Object.entries(priceOverrides).forEach(([id,price])=>{if(weaponDefs[id])weaponDefs[id].price=price;});
-Object.values(weaponDefs).forEach(def=>{if(def.price>0)def.price=Math.round(def.price*1.75);});
+Object.values(weaponDefs).forEach(def=>{if(def.price>0)def.price=Math.round(def.price*.7);});
 ['pistol','revolver','smg','tommygun','shotgun','sniper'].forEach(id=>{const def=weaponDefs[id];if(def){def.damage=Math.round(def.damage*.6);if(def.headDamage)def.headDamage=Math.round(def.headDamage*.6);}});
 function challengeProgress(id){const c=weaponChallenges[id];return c?.immediate?1:Math.min(c?.goal||1,ledgerStats[c?.stat]||0);}
 function challengeReady(id){const c=weaponChallenges[id];return Boolean(!c||c.immediate||ownedWeapons[id]||challengeProgress(id)>=c.goal||ledgerChallenges[id]);}
@@ -672,7 +672,7 @@ function recordLedgerKills(weaponId,deadBefore){
   if(weaponId==='pistol')ledgerStats.pistolKills+=newKills.length;
   if(weaponId==='smg'||weaponId==='tommygun')ledgerStats.smgKills+=newKills.length;
   if(def.slot==='primary'){ledgerStats.meleeKills+=newKills.length;if(weaponId==='brassknuckles')ledgerStats.knuckleKills+=newKills.length;}
-  for(const enemy of newKills){const distance=enemy.group.position.distanceTo(camera.position);if(weaponId==='shotgun'&&distance<=7)ledgerStats.closeRangeKills++;if(weaponId==='sniper'&&distance>=18)ledgerStats.longRangeKills++;}
+  for(const enemy of newKills){const distance=enemy.group.position.distanceTo(camera.position);if(distance<=7)ledgerStats.closeRangeKills++;if(distance>=18)ledgerStats.longRangeKills++;}
   announceCompletedChallenges();saveLedger();
 }
 const ledgerHitScan=hitScan;hitScan=function(type){const weaponId=weaponMode;const deadBefore=new Set(enemies.filter(e=>e.dead));const healthBefore=new Map(enemies.filter(e=>!e.dead).map(e=>[e,e.health]));ledgerHitScan(type);if(weaponId==='baseballbat'){for(const [enemy,health] of healthBefore){if(enemy.health<health){ledgerStats.batHits++;const away=enemy.group.position.clone().sub(camera.position);away.y=0;if(away.lengthSq())enemy.group.position.addScaledVector(away.normalize(),.28);}}}recordLedgerKills(weaponId,deadBefore);};
