@@ -842,6 +842,12 @@ fireSelectedGun=function(){
   saveArmory();updateHUD();
 };
 
+// Initialize the safehouse cash readout immediately on page load. Previously
+// it only refreshed after entering gameplay, so saved cash could appear as $0
+// on the main menu.
+const menuCash=document.querySelector('#menu-money');
+if(menuCash)menuCash.textContent=`$${Math.max(0,Number(money)||0)}`;
+
 function throwUtilityKnife(){
   const origin=camera.getWorldPosition(new THREE.Vector3()),dir=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion).normalize();
   const ray=new THREE.Raycaster(origin,dir,0,18),targets=[];for(const e of enemies){if(!e.dead)targets.push(e.body,e.head);}
