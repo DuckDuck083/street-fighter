@@ -848,6 +848,21 @@ fireSelectedGun=function(){
 const menuCash=document.querySelector('#menu-money');
 if(menuCash)menuCash.textContent=`$${Math.max(0,Number(money)||0)}`;
 
+// Hitman contracts use a dense crowd: the original six contacts remain, and
+// these additional rivals make the target identification problem meaningful.
+const crowdHitmanBegin=beginContract;
+beginContract=function(){
+  crowdHitmanBegin();
+  if(activeMode!=='hitman')return;
+  for(let i=0;i<10;i++){
+    spawnEnemy(0,0,'rival');
+    const enemy=enemies[enemies.length-1];
+    enemy.friendly=false;enemy.aggro=true;enemy.type='flanker';enemy.aiKind='flanker';
+    enemy.bodyMat.color.set(0x46383a);enemy.body.material=enemy.bodyMat;enemy.arm1.material=enemy.bodyMat;enemy.arm2.material=enemy.bodyMat;
+  }
+  updateModeHUD();
+};
+
 // Interior contacts do not broadcast their UI through walls. Once the player
 // closes in, the label and health bar become readable again.
 function isDistrictInterior(x,z){
