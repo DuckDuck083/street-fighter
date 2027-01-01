@@ -17,7 +17,7 @@ const player = { health: 100, stamina: 100, velocity: new THREE.Vector3(), groun
 let started = false, paused = false, contractIndex = 0, targetCount = 4, defeated = 0, audioContext, sensitivity = .0022, feedback = true, pistolUnlocked = false, weaponMode = 'knife', pistolCooldown = 0, ammo = 6, reserveAmmo = 10, reloading = false, triggerHeld = false, difficulty = { enemySpeed: 4.2, enemyDamage: 8, enemyHealth: 60, countBonus: 0 };
 const saveKey='street-fighter-progress-v1';
 const weaponDefs={knife:{name:'Combat Knife',slot:'primary',price:0,damage:28,fireRate:260,range:3.1,description:'Fast close-quarters slash. The family standard.'},pistol:{name:'Pistol',slot:'secondary',price:0,damage:22,headDamage:55,fireRate:320,range:24,magazine:6,reserve:10,reload:900,description:'A rusty starter sidearm for finishing wounded targets.'},revolver:{name:'Revolver',slot:'secondary',price:260,damage:24,headDamage:60,fireRate:430,range:24,magazine:6,reserve:10,reload:1100,description:'An old revolver with limited punch; use it to finish fights.'},smg:{name:'SMG',slot:'secondary',price:650,damage:18,headDamage:38,fireRate:100,range:22,magazine:24,reserve:48,reload:1250,description:'Fast spray weapon. Great when the alley gets crowded.'},tommygun:{name:'Tommy Gun',slot:'secondary',price:900,damage:20,headDamage:42,fireRate:75,range:24,magazine:50,reserve:150,reload:1650,description:'High-capacity automatic machine gun. Fires even faster when you are badly hurt.'},shotgun:{name:'Shotgun',slot:'secondary',price:900,damage:75,headDamage:95,fireRate:550,range:14,magazine:5,reserve:15,reload:1400,description:'Close-range street sweeper with serious stopping power.'},sniper:{name:'Contract Sniper',slot:'secondary',price:0,damage:220,headDamage:500,fireRate:600,range:70,magazine:5,reserve:15,reload:1500,description:'Extremely powerful scoped rifle issued for Hitman contracts.'},smoke:{name:'Smoke Grenade',slot:'utility',price:180,uses:2,description:'Breaks sightlines for a few seconds.'},medpack:{name:'Med Pack',slot:'utility',price:220,uses:2,description:'Restores 35 health. Two field uses.'},adrenaline:{name:'Adrenaline Shot',slot:'utility',price:240,uses:3,description:'Refills stamina and boosts movement briefly.'},flashbang:{name:'Flashbang',slot:'utility',price:200,uses:2,description:'Blinds the alley for a moment.'}};
-let money=0,ownedWeapons={knife:true,pistol:true,medpack:true},loadout={primary:'knife',secondary:'pistol',utility:'medpack'},ammoState={pistol:{ammo:6,reserve:10},revolver:{ammo:6,reserve:10},smg:{ammo:24,reserve:48},tommygun:{ammo:30,reserve:90},shotgun:{ammo:5,reserve:15},sniper:{ammo:5,reserve:15}},utilityUses={medpack:2};
+let money=0,ownedWeapons={knife:true,pistol:true,medpack:true},loadout={primary:'knife',secondary:'pistol',utility:'medpack'},ammoState={pistol:{ammo:6,reserve:10},revolver:{ammo:6,reserve:10},smg:{ammo:24,reserve:48},tommygun:{ammo:50,reserve:150},shotgun:{ammo:5,reserve:15},sniper:{ammo:5,reserve:15}},utilityUses={medpack:2};
 let equippedSlot='primary',adrenalineUntil=0,aiming=false;
 let shotWeapon='pistol';
 try{const saved=JSON.parse(localStorage.getItem(saveKey)||'null');if(saved){contractIndex=Math.max(0,(saved.level||1)-1);if(saved.difficulty)difficulty=saved.difficulty;if(saved.money!=null)money=saved.money;if(saved.ownedWeapons)ownedWeapons={...ownedWeapons,...saved.ownedWeapons};if(saved.loadout)loadout={...loadout,...saved.loadout};if(saved.ammoState)ammoState={...ammoState,...saved.ammoState};if(saved.utilityUses)utilityUses={...utilityUses,...saved.utilityUses};if(saved.loadout?.melee&&!saved.loadout.primary){loadout.primary=saved.loadout.melee;delete loadout.melee;}const status=document.querySelector('#save-status');if(status)status.textContent=`Saved progress: level ${contractIndex+1}`;}}catch{}
@@ -612,6 +612,21 @@ try{
   if(savedLedger?.ledgerStats)Object.keys(ledgerStats).forEach(key=>{ledgerStats[key]=Math.max(0,Number(savedLedger.ledgerStats[key])||0);});
   if(savedLedger?.ledgerChallenges)ledgerChallenges={...savedLedger.ledgerChallenges};
 }catch{}
+const traitPrice=90000;
+const traitDefs={
+  longStride:{name:'Long Stride',description:'Move faster on foot, whether walking or sprinting.',effect:'Movement speed +15%.'},
+  ironLungs:{name:'Iron Lungs',description:'Keep your sprint going longer before stamina runs dry.',effect:'Sprint stamina drain reduced.'},
+  fastHands:{name:'Fast Hands',description:'Reload your guns with practiced, efficient movements.',effect:'Reload time -30%.'},
+  lastLegs:{name:'Last Legs',description:'When the deal goes bad, adrenaline keeps you moving and protects you.',effect:'At 35 HP or less: speed +18%, damage taken -30%.'},
+  lowProfile:{name:'Low Profile',description:'Stay quiet and out of sight until you choose the fight.',effect:'Enemy detection distance -35%.'}
+};
+let ownedTraits=[],equippedTrait=null;
+try{
+  const savedTraits=JSON.parse(localStorage.getItem(saveKey)||'null');
+  if(Array.isArray(savedTraits?.ownedTraits))ownedTraits=[...new Set(savedTraits.ownedTraits.filter(id=>traitDefs[id]))];
+  if(traitDefs[savedTraits?.equippedTrait]&&ownedTraits.includes(savedTraits.equippedTrait))equippedTrait=savedTraits.equippedTrait;
+}catch{}
+function traitActive(id){return equippedTrait===id;}
 // Only the knife, rusty pistol, and basic med pack are immediate starters.
 // Everything else remains challenge-locked and now costs enough to feel like
 // a meaningful contract reward.
@@ -620,7 +635,7 @@ Object.entries(priceOverrides).forEach(([id,price])=>{if(weaponDefs[id])weaponDe
 function challengeProgress(id){const c=weaponChallenges[id];return c?.immediate?1:Math.min(c?.goal||1,ledgerStats[c?.stat]||0);}
 function challengeReady(id){const c=weaponChallenges[id];return Boolean(!c||c.immediate||ownedWeapons[id]||challengeProgress(id)>=c.goal||ledgerChallenges[id]);}
 function challengeLabel(id){const c=weaponChallenges[id];if(!c||c.immediate)return 'AVAILABLE NOW';const progress=challengeProgress(id);return `${c.text} ${progress}/${c.goal}`;}
-function saveLedger(){try{localStorage.setItem(saveKey,JSON.stringify({level:contractIndex+1,difficulty,money,ownedWeapons,loadout,ammoState,utilityUses,ledgerStats,ledgerChallenges,savedAt:Date.now()}));}catch{}}
+function saveLedger(){try{localStorage.setItem(saveKey,JSON.stringify({level:contractIndex+1,difficulty,money,ownedWeapons,loadout,ammoState,utilityUses,ledgerStats,ledgerChallenges,ownedTraits,equippedTrait,savedAt:Date.now()}));}catch{}}
 // Route every legacy autosave call through the ledger-aware serializer so
 // firing, reloading, shopping, and contract completion cannot erase challenges.
 saveArmory=saveLedger;
@@ -794,8 +809,8 @@ update=function(dt){
   const forward=new THREE.Vector3(-Math.sin(player.yaw),0,-Math.cos(player.yaw));
   const right=new THREE.Vector3(Math.cos(player.yaw),0,-Math.sin(player.yaw));
   const move=new THREE.Vector3();if(keys.KeyW)move.add(forward);if(keys.KeyS)move.sub(forward);if(keys.KeyD)move.add(right);if(keys.KeyA)move.sub(right);if(move.lengthSq())move.normalize();
-  const sprint=(keys.ShiftLeft||keys.ShiftRight)&&move.lengthSq()>0&&player.stamina>0;const speed=(sprint?10.5:7.2)*(performance.now()<adrenalineUntil?1.75:1);
-  player.stamina=THREE.MathUtils.clamp(player.stamina+(sprint?-28:18)*dt,0,100);player.velocity.x=THREE.MathUtils.damp(player.velocity.x,move.x*speed,20,dt);player.velocity.z=THREE.MathUtils.damp(player.velocity.z,move.z*speed,20,dt);player.velocity.y-=19*dt;
+  const sprint=(keys.ShiftLeft||keys.ShiftRight)&&move.lengthSq()>0&&player.stamina>0;const lowHealthBoost=traitActive('lastLegs')&&player.health<=35?1.18:1;const strideBoost=traitActive('longStride')?1.15:1;const speed=(sprint?10.5:7.2)*strideBoost*lowHealthBoost*(performance.now()<adrenalineUntil?1.75:1);
+  const staminaDrain=traitActive('ironLungs')?-17:-28;player.stamina=THREE.MathUtils.clamp(player.stamina+(sprint?staminaDrain:18)*dt,0,100);player.velocity.x=THREE.MathUtils.damp(player.velocity.x,move.x*speed,20,dt);player.velocity.z=THREE.MathUtils.damp(player.velocity.z,move.z*speed,20,dt);player.velocity.y-=19*dt;
   const nx=camera.position.x+player.velocity.x*dt,nz=camera.position.z+player.velocity.z*dt;if(!blockedAt(nx,camera.position.z,.52))camera.position.x=nx;if(!blockedAt(camera.position.x,nz,.52))camera.position.z=nz;camera.position.y=Math.max(1.65,camera.position.y+player.velocity.y*dt);if(camera.position.y<=1.65){player.velocity.y=0;player.grounded=true;}
   const now=performance.now();const model=currentFPModel();if(model){const active=player.attackUntil>now;if(active){const p=1-(player.attackUntil-now)/280;model.rotation.z=(player.attackType==='jab'?.18:.18+Math.sin(Math.min(1,p)*Math.PI)*1.35);model.rotation.x=-.35-Math.sin(Math.min(1,p)*Math.PI)*.7;model.position.z=(model.userData.fpBase?.position.z??-.68)-(player.attackType==='jab'?Math.sin(Math.min(1,p)*Math.PI)*.42:0);}else if(player.attackUntil&& !player.attackResolved){player.attackResolved=true;try{hitScan(player.attackType==='slash'?'slash':'jab');}catch(error){console.error('Melee hit scan recovered:',error);}}
   }
@@ -804,7 +819,7 @@ update=function(dt){
 
 updateModeAI=function(dt){
   if(!started||paused)return;const now=performance.now();
-  for(const e of enemies){if(e.dead){e.group.visible=false;continue;}if(e.friendly)continue;const dx=camera.position.x-e.group.position.x,dz=camera.position.z-e.group.position.z;const dist=Math.hypot(dx,dz);if(e.aiKind==='ranged'&&dist<24&&now>e.nextShot){e.nextShot=now+(e.role==='federal'?3600:2800)+Math.random()*900;e.swingUntil=now+260;enemyFireFeedback(e,Math.random()<.3);}
+  for(const e of enemies){if(e.dead){e.group.visible=false;continue;}if(e.friendly)continue;const dx=camera.position.x-e.group.position.x,dz=camera.position.z-e.group.position.z;const dist=Math.hypot(dx,dz);const detectionRange=(e.aggroRange||28)*(traitActive('lowProfile')?.65:1);if(dist>detectionRange)continue;if(e.aiKind==='ranged'&&dist<24&&now>e.nextShot){e.nextShot=now+(e.role==='federal'?3600:2800)+Math.random()*900;e.swingUntil=now+260;enemyFireFeedback(e,Math.random()<.3);}
     if(dist>1.5){const inv=1/Math.max(dist,.001);const speed=difficulty.enemySpeed*(e.type==='tank'?.82:e.role==='hitman'?1.15:1);const nx=e.group.position.x+dx*inv*speed*dt,nz=e.group.position.z+dz*inv*speed*dt;if(!blockedAt(nx,nz,.42)){e.group.position.x=nx;e.group.position.z=nz;}else if(!blockedAt(nx,e.group.position.z,.42))e.group.position.x=nx;else if(!blockedAt(e.group.position.x,nz,.42))e.group.position.z=nz;e.group.rotation.y=Math.atan2(dx,dz);}else if(now>e.attackAt){e.attackAt=now+1250;takeDamage((e.spec?.damage||difficulty.enemyDamage)*.55);}}
   if(started&&!modeCompleteLock&&targetCount>0&&defeated>=targetCount)completeContract();
 };
@@ -859,8 +874,10 @@ reloadPistol=function(){
   const id=weaponMode,def=weaponDefs[id],gun=weaponModels[id];
   if(!def||def.slot!=='secondary'||equippedSlot!=='secondary'||reloading)return;
   const base=gun?.userData.fpBase;if(!base)return reliableReload();
-  const start=performance.now(),duration=def.reload||900;
+  const originalReload=def.reload||900,fastHands=traitActive('fastHands'),duration=originalReload*(fastHands?.7:1);
+  if(fastHands)def.reload=Math.round(duration);
   reliableReload();
+  def.reload=originalReload;
   const animate=()=>{
     if(!reloading||!gun)return;
     const p=Math.min(1,(performance.now()-start)/duration),wave=Math.sin(p*Math.PI);
@@ -1041,8 +1058,38 @@ function hardRenderShop(){
   });
 }
 renderShop=hardRenderShop;
+function renderTraits(){
+  const content=document.querySelector('#traits-content');
+  if(!content)return;
+  const cards=Object.entries(traitDefs).map(([id,t])=>{
+    const owned=ownedTraits.includes(id),equipped=equippedTrait===id;
+    return `<article class="trait-card ${equipped?'equipped':''}"><div class="slot-label">CHARACTER TRAIT</div><h3>${t.name}</h3><p>${t.description}</p><div class="trait-effect">${t.effect}</div><div class="weapon-price">${owned?'OWNED':'$'+traitPrice.toLocaleString()}</div><div class="trait-status">${equipped?'EQUIPPED':owned?'READY TO EQUIP':'NOT OWNED'}</div>${owned?`<button type="button" data-trait-equip="${id}">${equipped?'EQUIPPED':'EQUIP'}</button>`:`<button type="button" data-trait-buy="${id}">PURCHASE // $${traitPrice.toLocaleString()}</button>`}</article>`;
+  }).join('');
+  content.innerHTML=`<div class="money-display">CHARACTER TRAITS <b>AVAILABLE CASH $${Math.max(0,Number(money)||0).toLocaleString()}</b></div><p class="fine-print">Buy traits permanently. Only one can be equipped at a time.</p><div class="trait-grid">${cards}</div>`;
+  content.querySelectorAll('[data-trait-buy]').forEach(button=>button.onclick=()=>{
+    const id=button.dataset.traitBuy,t=traitDefs[id];
+    if(!t||ownedTraits.includes(id))return;
+    if(money<traitPrice){toast(`NEED $${traitPrice-money} MORE`);return;}
+    money-=traitPrice;ownedTraits.push(id);saveLedger();updateHUD();toast(`${t.name.toUpperCase()} PURCHASED`);renderTraits();
+  });
+  content.querySelectorAll('[data-trait-equip]').forEach(button=>button.onclick=()=>{
+    const id=button.dataset.traitEquip;
+    if(!ownedTraits.includes(id))return;
+    equippedTrait=id;saveLedger();toast(`${traitDefs[id].name.toUpperCase()} EQUIPPED`);renderTraits();
+  });
+}
 const menuWithShopFallback=renderMenu;
 renderMenu=function(name){
+  if(name==='traits'){
+    try{normalizeArmoryState();}catch(error){console.error('Trait menu normalize recovered:',error);}
+    document.querySelectorAll('.menu-content').forEach(el=>el.classList.add('hidden'));
+    document.querySelector('#traits-content')?.classList.remove('hidden');
+    document.querySelector('#menu-panel-title').textContent='Character Traits';
+    document.querySelector('#menu-panel').classList.remove('hidden');
+    document.querySelector('#start-screen').classList.add('menu-dim');
+    renderTraits();
+    return;
+  }
   if(name!=='shop'){menuWithShopFallback(name);return;}
   try{normalizeArmoryState();}catch(error){console.error('Armory normalize recovered:',error);}
   document.querySelectorAll('.menu-content').forEach(el=>el.classList.add('hidden'));
@@ -1063,3 +1110,17 @@ update=function(dt){
 addEventListener('mousedown',e=>{if(e.button===0&&started&&!paused&&equippedSlot==='secondary'&&weaponMode==='tommygun'){triggerHeld=true;fireSelectedGun();}});
 addEventListener('mouseup',e=>{if(e.button===0)triggerHeld=false;});
 addEventListener('blur',()=>{triggerHeld=false;});
+
+// Character traits are lightweight modifiers layered onto the existing game
+// systems so weapons, contracts, and enemy logic remain unchanged.
+const traitSpawnEnemy=spawnEnemy;
+spawnEnemy=function(...args){
+  traitSpawnEnemy(...args);
+  const enemy=enemies[enemies.length-1];
+  if(enemy&&traitActive('lowProfile'))enemy.aggroRange*=.65;
+};
+const traitTakeDamage=takeDamage;
+takeDamage=function(amount){
+  if(traitActive('lastLegs')&&player.health<=35)amount*=.7;
+  traitTakeDamage(amount);
+};

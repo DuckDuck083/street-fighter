@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Night Shift: Street Contract</title>
+  <title>THE LEDGER: UNFINISHED BUSINESS</title>
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
@@ -11,8 +11,8 @@
     <canvas id="game-canvas"></canvas>
 
     <section id="start-screen" class="screen-card">
-      <div class="eyebrow">FAMILY BUSINESS // NIGHT SHIFT</div>
-      <h1>Street Contract</h1>
+      <div class="eyebrow">THE LEDGER // UNFINISHED BUSINESS</div>
+      <h1>THE LEDGER</h1>
       <p class="lede">The alley is crawling with problems. Handle them quietly, collect your respect, and get back to the safehouse.</p>
       <div class="briefing">
         <span><b>W A S D</b> move</span><span><b>SPACE</b> jump</span><span><b>Mouse</b> look</span>
@@ -22,7 +22,7 @@
         <select id="difficulty-select"><option value="easy">Easy</option><option value="made-man" selected>Made Man</option><option value="hit-squad">Hit Squad</option></select>
       </label>
       <button id="play-button" class="primary-button">Take the contract</button>
-      <div class="main-nav"><button class="menu-button" data-menu="modes">Game Modes</button><button class="menu-button" data-menu="tutorial">Tutorial</button><button class="menu-button" data-menu="loadout">Loadout</button><button class="menu-button" data-menu="shop">Shop</button><button class="menu-button" data-menu="inventory">Inventory</button><button class="menu-button" data-menu="settings">Settings</button></div>
+      <div class="main-nav"><button class="menu-button" data-menu="modes">Game Modes</button><button class="menu-button" data-menu="tutorial">Tutorial</button><button class="menu-button" data-menu="loadout">Loadout</button><button class="menu-button" data-menu="shop">Shop</button><button class="menu-button" data-menu="inventory">Inventory</button><button class="menu-button" data-menu="traits">Character Traits</button><button class="menu-button" data-menu="settings">Settings</button></div>
       <div class="money-display">CASH <b id="menu-money">$0</b></div>
       <p id="save-status" class="fine-print">Progress autosaves in this browser</p>
     </section>
@@ -32,6 +32,7 @@
       <div id="loadout-content" class="menu-content"></div>
       <div id="shop-content" class="menu-content hidden"></div>
       <div id="inventory-content" class="menu-content hidden"></div>
+      <div id="traits-content" class="menu-content hidden"></div>
       <div id="modes-content" class="menu-content hidden"></div>
       <div id="tutorial-content" class="menu-content hidden"></div>
       <div id="settings-content" class="menu-content hidden"><div class="settings-panel always-open"><div class="panel-label">SETTINGS</div><label>Mouse sensitivity <input id="menu-sensitivity-slider" type="range" min="50" max="180" value="100"></label><label>Field of view <input id="menu-fov-slider" type="range" min="60" max="100" value="75"></label><label class="toggle-row"><input id="menu-screen-shake-toggle" type="checkbox" checked> Hit feedback</label><label class="toggle-row"><input id="menu-reduced-motion" type="checkbox"> Reduced weapon sway</label><label class="toggle-row"><input id="menu-high-contrast" type="checkbox"> High-contrast HUD</label><button id="menu-reset-save" class="danger-button">Reset saved data</button><p class="fine-print">This permanently clears cash, weapons, challenges, and level progress in this browser.</p></div></div>
@@ -57,7 +58,7 @@
     </section>
 
     <section id="pause-screen" class="screen-card pause-card hidden">
-      <div class="eyebrow">NIGHT SHIFT // PAUSED</div>
+      <div class="eyebrow">THE LEDGER // PAUSED</div>
       <h2>Back alley menu</h2>
       <p class="lede">The contract is waiting.</p>
       <button id="resume-button" class="primary-button">Resume</button>
@@ -87,7 +88,7 @@
 
     <div id="hud" class="hidden">
       <div class="topbar">
-        <div class="brand-mark"><span class="brand-dot"></span> NIGHT SHIFT</div>
+        <div class="brand-mark"><span class="brand-dot"></span> THE LEDGER</div>
       <div class="contract-chip"><span class="chip-label">CONTRACT</span><span id="contract-number">01</span></div>
         <div class="contract-chip mode-chip"><span class="chip-label">MODE</span><span id="mode-value">SURVIVAL</span></div>
         <div class="cash-chip">CASH <b id="hud-money">$0</b></div>

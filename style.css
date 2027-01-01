@@ -122,6 +122,15 @@ h2 { font-size: 60px; }
 .mode-card .mode-reward { color:var(--gold); font-size:11px; margin-top:10px; }
 .shop-row { margin: 24px 0 30px; }
 .shop-row > h3 { margin: 0 0 10px; padding-bottom: 8px; border-bottom: 2px solid var(--gold); color: var(--gold); font: 700 24px 'Barlow Condensed'; letter-spacing: .12em; }
+.trait-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:14px; }
+.trait-card { background:rgba(255,255,255,.045); border:1px solid rgba(255,255,255,.13); padding:18px; min-height:205px; }
+.trait-card.equipped { border-color:var(--gold); box-shadow:inset 3px 0 var(--gold), 0 0 18px rgba(204,166,93,.12); }
+.trait-card h3 { margin:0 0 8px; font:700 27px 'Barlow Condensed'; text-transform:uppercase; letter-spacing:.03em; }
+.trait-card p { color:#b8c0bd; font-size:12px; line-height:1.5; min-height:38px; margin:0 0 12px; }
+.trait-effect { color:var(--gold); font-size:11px; line-height:1.45; min-height:30px; }
+.trait-status { color:#7bd5a1; font-size:10px; letter-spacing:.12em; margin-top:8px; }
+.trait-card button { width:100%; margin-top:12px; padding:10px; border:1px solid rgba(255,255,255,.2); background:#1c2425; color:#fff; font:11px 'DM Mono'; cursor:pointer; }
+.trait-card button:hover { background:var(--red); }
 .tutorial-step { min-height:120px; padding:18px; border:1px solid rgba(255,255,255,.14); background:rgba(255,255,255,.04); color:#b9bdbb; line-height:1.7; font-size:13px; }
 .tutorial-step b { color:var(--gold); }
 @media (max-width: 800px) { .mode-chip { display:none; } .wave-panel { right:17px; top:70px; width:220px; } }
