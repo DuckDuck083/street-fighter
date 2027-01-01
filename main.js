@@ -848,6 +848,26 @@ fireSelectedGun=function(){
 const menuCash=document.querySelector('#menu-money');
 if(menuCash)menuCash.textContent=`$${Math.max(0,Number(money)||0)}`;
 
+// Interior contacts do not broadcast their UI through walls. Once the player
+// closes in, the label and health bar become readable again.
+function isDistrictInterior(x,z){
+  return (x>-45&&x<-25&&z>4&&z<24)||(x>25&&x<45&&z>4&&z<24)||
+    (x>-45&&x<-25&&z>-21&&z<1)||(x>25&&x<45&&z>-24&&z<-6)||
+    (x>-12&&x<-6&&z>-63&&z<-57);
+}
+const districtRepairLabels=repairEnemyLabels;
+repairEnemyLabels=function(){
+  districtRepairLabels();
+  for(const enemy of enemies){
+    if(!enemy?.group)continue;
+    const label=enemy.group.children.find(child=>child.isSprite&&child.position.y>2.3);
+    const distance=Math.hypot(enemy.group.position.x-camera.position.x,enemy.group.position.z-camera.position.z);
+    const concealed=isDistrictInterior(enemy.group.position.x,enemy.group.position.z)&&distance>12;
+    if(label)label.visible=!concealed;
+    if(enemy.healthUI)enemy.healthUI.visible=!concealed;
+  }
+};
+
 function throwUtilityKnife(){
   const origin=camera.getWorldPosition(new THREE.Vector3()),dir=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion).normalize();
   const ray=new THREE.Raycaster(origin,dir,0,18),targets=[];for(const e of enemies){if(!e.dead)targets.push(e.body,e.head);}
@@ -1270,10 +1290,11 @@ addEventListener('blur',()=>{triggerHeld=false;});
 // Character traits are lightweight modifiers layered onto the existing game
 // systems so weapons, contracts, and enemy logic remain unchanged.
 const traitSpawnEnemy=spawnEnemy;
+const safeDistrictSpawnPoints=[[-18,20],[18,20],[-18,10],[18,10],[-18,-4],[18,-4],[-18,-20],[18,-20],[-18,-38],[18,-38],[-16,-54],[16,-54],[-14,-62],[14,-62]];
 spawnEnemy=function(...args){
-  if(districtSpawnPoints.length){
-    const candidates=districtSpawnPoints.filter(([x,z])=>Math.hypot(x-camera.position.x,z-camera.position.z)>9&&enemies.every(e=>e.dead||Math.hypot(x-e.group.position.x,z-e.group.position.z)>3));
-    const pool=candidates.length?candidates:districtSpawnPoints;
+  if(safeDistrictSpawnPoints.length){
+    const candidates=safeDistrictSpawnPoints.filter(([x,z])=>Math.hypot(x-camera.position.x,z-camera.position.z)>9&&enemies.every(e=>e.dead||Math.hypot(x-e.group.position.x,z-e.group.position.z)>3));
+    const pool=candidates.length?candidates:safeDistrictSpawnPoints;
     const point=pool[Math.floor(Math.random()*pool.length)];
     args[0]=point[0];args[1]=point[1];
   }
