@@ -941,8 +941,10 @@ repairHealthBars=function(){
       child.renderOrder=100;
       if(child.material){child.material.depthTest=false;child.material.depthWrite=false;child.material.transparent=true;child.material.opacity=1;}
     }
-    e.healthFill.center.set(0,0.5);e.healthFill.position.x=-(e.role==='boss'?1.35:.9)*(1-ratio)/2;
-    e.healthFill.scale.set(e.role==='boss'?1.35*ratio:.9*ratio,e.role==='boss'?.075:.06,1);
+    const fullWidth=e.role==='boss'?1.35:.9;
+    for(const child of e.healthUI.children){if(child.isSprite)child.center.set(.5,.5);}
+    e.healthFill.position.x=-fullWidth*(1-ratio)/2;
+    e.healthFill.scale.set(fullWidth*ratio,e.role==='boss'?.075:.06,1);
   }
 };
 

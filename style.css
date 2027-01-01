@@ -113,9 +113,9 @@ h2 { font-size: 60px; }
 .wave-panel { position:absolute; top:76px; right:27px; width:275px; padding:15px 17px; background:var(--panel); border:1px solid rgba(255,255,255,.14); border-right:3px solid var(--gold); box-shadow:0 10px 30px rgba(0,0,0,.22); }
 .wave-panel #wave-title { margin:7px 0; color:var(--ink); font:26px 'Barlow Condensed'; text-transform:uppercase; }
 .wave-panel #wave-upcoming,.wave-panel #wave-remaining { color:#aeb6b3; font-size:10px; line-height:1.55; text-transform:uppercase; }
-.wave-clear-banner { position:absolute; left:50%; top:34%; transform:translate(-50%,-50%); z-index:28; min-width:min(700px,86vw); padding:34px 48px; text-align:center; background:rgba(5,7,8,.97); border:3px solid var(--gold); box-shadow:0 0 48px rgba(226,177,92,.5),0 18px 70px rgba(0,0,0,.82); pointer-events:none; }
-.wave-clear-banner b { display:block; color:var(--gold); font:700 clamp(46px,7vw,76px) 'Barlow Condensed'; letter-spacing:.14em; text-shadow:0 0 18px rgba(226,177,92,.35); }
-.wave-clear-banner span { display:block; margin-top:7px; color:#fff; font-size:13px; letter-spacing:.12em; }
+.wave-clear-banner { position:absolute; left:50%; top:34%; transform:translate(-50%,-50%); z-index:28; min-width:min(980px,94vw); padding:54px 72px; text-align:center; background:rgba(5,7,8,.98); border:5px solid var(--gold); box-shadow:0 0 0 8px rgba(226,177,92,.12),0 0 80px rgba(226,177,92,.65),0 24px 90px rgba(0,0,0,.9); pointer-events:none; }
+.wave-clear-banner b { display:block; color:var(--gold); font:700 clamp(64px,10vw,124px) 'Barlow Condensed'; letter-spacing:.14em; line-height:.86; text-shadow:0 0 24px rgba(226,177,92,.55); }
+.wave-clear-banner span { display:block; margin-top:18px; color:#fff; font-size:clamp(15px,2vw,22px); letter-spacing:.14em; }
 .wave-clear-banner.show { animation:waveClearPop 1.35s ease-out both; }
 @keyframes waveClearPop { 0%{opacity:0;transform:translate(-50%,-40%) scale(.82)} 16%,72%{opacity:1;transform:translate(-50%,-50%) scale(1)} 100%{opacity:0;transform:translate(-50%,-62%) scale(1.04)} }
 .mode-card { min-height:170px; cursor:pointer; transition:.15s ease; }
