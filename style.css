@@ -27,6 +27,9 @@ h2 { font-size: 60px; }
 .fine-print { color: #666d6e; font-size: 10px; margin: 28px 0 0; }
 .main-nav { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:22px; }
 .menu-button { border:1px solid rgba(255,255,255,.17); background:rgba(255,255,255,.045); color:#d4d8d5; padding:12px 10px; font:12px 'DM Mono',monospace; letter-spacing:.1em; text-transform:uppercase; cursor:pointer; transition:.15s ease; }
+.update-log { margin-top:18px; padding:14px 16px; border:1px solid rgba(255,255,255,.13); background:rgba(5,8,9,.58); text-align:left; max-height:142px; overflow:auto; }
+.update-log-entry { display:grid; grid-template-columns:92px 1fr; gap:12px; padding:8px 0; border-top:1px solid rgba(255,255,255,.08); color:#aeb6b3; font-size:11px; line-height:1.4; }
+.update-log-entry b { color:var(--gold); font:11px 'DM Mono',monospace; letter-spacing:.1em; }
 .menu-button:hover { border-color:var(--gold); color:#fff; background:rgba(226,177,92,.12); transform:translateY(-2px); }
 .money-display { margin-top:18px; color:var(--gold); font-size:11px; letter-spacing:.14em; }.money-display b { color:#fff; font-size:20px; margin-left:8px; }
 .menu-panel { position:absolute; z-index:7; inset:7% 8%; padding:34px 42px; background:linear-gradient(145deg,rgba(20,25,26,.98),rgba(8,11,12,.98)); border:1px solid rgba(255,255,255,.16); box-shadow:0 20px 90px #000; overflow:auto; }

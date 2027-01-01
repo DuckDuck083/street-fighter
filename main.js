@@ -53,15 +53,15 @@ const mats = { wall: new THREE.MeshStandardMaterial({ color: 0x303638, roughness
 function box(w, h, d, mat, x, y, z) { const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat); m.position.set(x,y,z); m.castShadow = true; m.receiveShadow = true; scene.add(m); return m; }
 function buildMap() {
   box(48, .2, 75, mats.road, 0, -.1, -12);
-  box(1.2, 8, 75, mats.brick, -24, 4, -12); box(1.2, 8, 75, mats.wall, 24, 4, -12);
-  box(48, 8, 1, mats.wall, 0, 4, -50); box(48, 3, 1, mats.wall, 0, 1.5, 25);
+  // The original alley walls are opened at this blockout stage so the new
+  // district rooms can connect directly to the existing street.
   for (let z = 20; z > -46; z -= 7) { box(1.35, .16, 4.5, mats.trim, -12.32, 3.1, z); box(1.35, .16, 4.5, mats.trim, 12.32, 3.1, z); }
   for (let z = 20; z > -46; z -= 9) { box(.25, 3.6, .25, mats.trim, -12.25, 1.8, z); box(.25, 3.6, .25, mats.trim, 12.25, 1.8, z); }
   const lamp = new THREE.PointLight(0xe8aa62, 11, 11, 2); lamp.position.set(-6.8, 5.6, 4); scene.add(lamp); box(.15, 2.5, .15, mats.trim, -6.8, 4, 4); box(1.1,.12,.12,mats.trim,-7.3,5.5,4);
   const lamp2 = new THREE.PointLight(0x6f9eae, 8, 12, 2); lamp2.position.set(6.8, 4.7, -15); scene.add(lamp2); box(.15, 2.5, .15, mats.trim, 6.8, 3.4, -15);
   // The combat floor stays clear; no cover blocks or clutter obstacles.
   const hemi = new THREE.HemisphereLight(0x6a7b82, 0x101010, 1.1); scene.add(hemi); const moon = new THREE.DirectionalLight(0x9eb8c5, 1.2); moon.position.set(-8,14,7); moon.castShadow=true; scene.add(moon);
-  obstacles.push({x:-24,z:-12,w:1.2,d:75},{x:24,z:-12,w:1.2,d:75});
+  // District collision boundaries are added by buildDistrictBlockout().
   // Trash cans, alley cover, and decorative blockers are intentionally removed.
   [[-7,-12],[7,-30],[-6,-43],[6,8]].forEach(([x,z])=>{const pack=box(.35,.18,.25,new THREE.MeshStandardMaterial({color:0xd09b42,emissive:0x3d2608}),x,.18,z);pack.userData.collected=false;const beacon=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,1.25,6),new THREE.MeshBasicMaterial({color:0xffc84d,transparent:true,opacity:.72}));beacon.position.set(x,.78,z);scene.add(beacon);const labelCanvas=document.createElement('canvas');labelCanvas.width=256;labelCanvas.height=64;const labelCtx=labelCanvas.getContext('2d');labelCtx.fillStyle='rgba(8,11,12,.86)';labelCtx.fillRect(3,8,250,48);labelCtx.strokeStyle='#ffc84d';labelCtx.strokeRect(3,8,250,48);labelCtx.fillStyle='#fff1ae';labelCtx.font='bold 24px Arial';labelCtx.textAlign='center';labelCtx.fillText('AMMO // +6',128,40);const label=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(labelCanvas),transparent:true,depthTest:false}));label.position.set(x,1.65,z);label.scale.set(2.2,.55,1);scene.add(label);pack.userData.beacon=beacon;pack.userData.waypoint=label;ammoPacks.push(pack);});
 }
@@ -279,7 +279,7 @@ function sniperPenetrationScan(){const origin=camera.getWorldPosition(new THREE.
 function fireSelectedGun(){const now=performance.now(),def=weaponDefs[weaponMode];if(!def||def.slot==='melee'||reloading||now<pistolCooldown)return;const state=ammoState[weaponMode]||(ammoState[weaponMode]={ammo:def.magazine,reserve:def.reserve});ammo=state.ammo;reserveAmmo=state.reserve;if(state.ammo<=0){reloadPistol();return;}pistolCooldown=now+def.fireRate;state.ammo--;ammo=state.ammo;shotWeapon=weaponMode;const gun=weaponModels[weaponMode]||pistol;gun.visible=true;gun.rotation.x=-.28;gun.position.z=-.61;if(gun.userData.flash){gun.userData.flash.visible=true;setTimeout(()=>gun.userData.flash.visible=false,70);}setTimeout(()=>{gun.rotation.x=-.15;gun.position.z=-.68;},120);sound(weaponMode==='shotgun'?'hit':'swing');if(weaponMode==='sniper')sniperPenetrationScan();else if(weaponMode==='shotgun'){for(let i=0;i<6;i++)hitScan('pistol');}else hitScan('pistol');saveArmory();updateHUD();}
 const baseSpawnEnemy=spawnEnemy;spawnEnemy=function(...args){baseSpawnEnemy(...args);const e=enemies[enemies.length-1];e.aggro=false;e.aggroRange=20+Math.random()*8;e.home=e.group.position.clone();};
 const baseModeAI=updateModeAI;updateModeAI=function(dt){const now=performance.now();for(const e of enemies){if(e.dead||e.friendly)continue;const d=e.group.position.distanceTo(camera.position);if(!e.aggro&&d<=e.aggroRange){e.aggro=true;toast(`${e.displayName||e.role} spotted you`);}if(!e.aggro&&e.home)e.group.position.copy(e.home);}baseModeAI(dt);for(const e of enemies){if(!e.dead&&!e.friendly&&!e.aggro&&e.home)e.group.position.copy(e.home);}};
-const originalClamp=THREE.MathUtils.clamp;THREE.MathUtils.clamp=function(value,min,max){if(min===-11.8&&max===11.8){min=-22.8;max=22.8;}return originalClamp(value,min,max);};
+const originalClamp=THREE.MathUtils.clamp;THREE.MathUtils.clamp=function(value,min,max){if(min===-11.8&&max===11.8){min=-45;max=45;}if(min===-48.4&&max===23.5){min=-68;max=34;}return originalClamp(value,min,max);};
 const baseShotgunHitScan=hitScan;function hitScan(type){if(weaponMode!=='shotgun'||type!=='pistol')return baseShotgunHitScan(type);const origin=camera.getWorldPosition(new THREE.Vector3()),dir=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion),right=new THREE.Vector3(1,0,0).applyQuaternion(camera.quaternion),up=new THREE.Vector3(0,1,0).applyQuaternion(camera.quaternion),def=weaponDefs.shotgun;dir.addScaledVector(right,(Math.random()-.5)*.34);dir.addScaledVector(up,(Math.random()-.5)*.26).normalize();const ray=new THREE.Raycaster(origin,dir,0,def.range),targets=[];for(const e of enemies){if(!e.dead)targets.push(e.body,e.head);}const hit=ray.intersectObjects(targets,false)[0];const end=hit?hit.point.clone():origin.clone().add(dir.clone().multiplyScalar(def.range));bulletTracer(end);if(!hit)return;const enemy=enemies.find(e=>e.body===hit.object||e.head===hit.object);if(!enemy)return;const headshot=hit.object===enemy.head;enemy.health-=(headshot?def.headDamage:def.damage)/6;enemy.hitUntil=performance.now()+260;impactMark(enemy,headshot);bloodBurst(enemy,headshot);if(headshot){showCriticalHit();toast('CRITICAL HIT');}sound('hit');if(enemy.health<=0&&!enemy.dead){enemy.dead=true;if(activeMode==='hitman'){if(enemy.isTarget){defeated=1;setTimeout(completeContract,500);}}else{defeated++;if(defeated>=targetCount)setTimeout(completeContract,500);}}updateHUD();}
 function repairEnemyLabels(){for(const e of enemies){const label=e.group.children.find(child=>child.isSprite&&child.position.y>2.3);if(!label)continue;if(!e.labelMaterial)e.labelMaterial=label.material;if(label.material!==e.labelMaterial)label.material=e.labelMaterial;label.material.depthTest=false;label.material.depthWrite=false;label.renderOrder=21;}}
 const currentModeAI=updateModeAI;updateModeAI=function(dt){currentModeAI(dt);repairEnemyLabels();};
@@ -987,6 +987,41 @@ function addAlleyCleanup(){
 }
 addAlleyCleanup();
 
+// THE DISTRICT blockout: a compact set of connected rooms around the original
+// alley. Visual geometry and collision boxes are created together so the map
+// stays simple, readable, and easy to replace with authored assets later.
+const districtSpawnPoints=[];
+function districtFloor(x,z,w,d,material=mats.road){box(w,.18,d,material,x,-.1,z);}
+function districtWall(x,z,w,d,material=mats.wall){const wall=box(w,3.4,d,material,x,1.7,z);obstacles.push({x,z,w,d});return wall;}
+function districtDoor(x,z,w=1.8,d=.45){const door=box(w,2.7,d,new THREE.MeshStandardMaterial({color:0x20282b,roughness:.72}),x,1.35,z);door.userData.locked=true;obstacles.push({x,z,w,d});return door;}
+function districtLight(x,y,z,color=0xffb862){const light=new THREE.PointLight(color,4.5,10,2);light.position.set(x,y,z);scene.add(light);box(.3,.06,.3,new THREE.MeshBasicMaterial({color}),x,y-.22,z);}
+function districtSpawn(x,z){districtSpawnPoints.push([x,z]);}
+function buildDistrictBlockout(){
+  const concrete=new THREE.MeshStandardMaterial({color:0x3c4547,roughness:.94});
+  const dark=new THREE.MeshStandardMaterial({color:0x242b2d,roughness:1});
+  const basement=new THREE.MeshStandardMaterial({color:0x1a2022,roughness:1});
+  // Expand the street into a connected perimeter.
+  districtFloor(0,-60,42,20);districtWall(-21,-60,.7,20,concrete);districtWall(21,-60,.7,20,concrete);districtWall(0,-70,42,.7,concrete);
+  // Warehouse: large west room with a storage room and two entrances.
+  districtFloor(-35,14,20,20,concrete);districtWall(-35,4,20,.7,concrete);districtWall(-35,24,20,.7,concrete);districtWall(-45,14,.7,20,concrete);
+  districtWall(-25,20,.7,8,concrete);districtWall(-25,8,.7,6,concrete);districtWall(-35,14,.55,7,concrete);districtWall(-35,20,.55,5,concrete);districtLight(-35,20,14,0xffb862);
+  // Speakeasy: main bar room plus a backroom, open to the alley and corner.
+  districtFloor(35,14,20,20,dark);districtWall(35,4,20,.7,dark);districtWall(35,24,20,.7,dark);districtWall(45,14,.7,20,dark);
+  districtWall(25,20,.7,8,dark);districtWall(25,8,.7,6,dark);districtWall(35,18,20,.55,dark);districtWall(27,18,.55,5,dark);districtWall(43,18,.55,5,dark);districtLight(35,12,12,0xff6b39);districtLight(35,20,20,0xffa34f);
+  // Office building: short corridor linking three small offices.
+  districtFloor(-35,-10,20,22,concrete);districtWall(-35,1,20,.7,concrete);districtWall(-35,-21,20,.7,concrete);districtWall(-45,-10,.7,22,concrete);districtWall(-25,-17,.7,8,concrete);districtWall(-25,-5,.7,8,concrete);districtWall(-35,-10,.55,14,concrete);districtWall(-40,-10,10,.5,concrete);districtLight(-35,-4,0,0x8fc0cf);
+  // Basement: dark, narrow rooms and a back shortcut. The staircase is a
+  // simple stepped blockout; gameplay collision remains box based.
+  districtFloor(35,-15,20,18,basement);districtWall(35,-24,20,.7,basement);districtWall(35,-6,20,.7,basement);districtWall(45,-15,.7,18,basement);districtWall(25,-21,.7,6,basement);districtWall(25,-9,.7,6,basement);districtWall(35,-15,.5,10,basement);districtLight(35,2,-15,0x547d91);
+  for(let i=0;i<4;i++){const step=box(1.5,.25+i*.08,1.1,new THREE.MeshStandardMaterial({color:0x30383a}),24.5+i*.38,0.12+i*.04,-2.7-i*.85);obstacles.push({x:step.position.x,z:step.position.z,w:1.5,d:1.1});}
+  // Locked doors and a hidden side room remain readable blockout landmarks.
+  districtDoor(-25,2,1.6);districtDoor(25,2,1.6);districtDoor(45,-1,1.6);districtDoor(-45,-22,1.6);
+  districtFloor(-9,-60,5,5,dark);districtWall(-9,-57.5,5,.45,dark);districtWall(-11.5,-60,.45,5,dark);districtWall(-6.5,-60,.45,5,dark);districtLight(-9,3,-60,0xffc266);
+  // Spawn points span the alley, rooms, corridors, and street corner.
+  [[-17,15],[-36,10],[-41,20],[-29,20],[17,15],[36,10],[41,20],[29,20],[-17,-10],[-36,-16],[-41,-4],[-29,-4],[17,-15],[36,-20],[41,-10],[29,-10],[-14,-60],[0,-64],[14,-60],[-5,12],[5,-30],[0,-45]].forEach(([x,z])=>districtSpawn(x,z));
+}
+buildDistrictBlockout();
+
 // Final low-poly art pass: add readable silhouettes and remove the “debug
 // block” feeling without changing collision or combat hitboxes.
 function finishEnemySilhouette(e){
@@ -1203,6 +1238,12 @@ addEventListener('blur',()=>{triggerHeld=false;});
 // systems so weapons, contracts, and enemy logic remain unchanged.
 const traitSpawnEnemy=spawnEnemy;
 spawnEnemy=function(...args){
+  if(districtSpawnPoints.length){
+    const candidates=districtSpawnPoints.filter(([x,z])=>Math.hypot(x-camera.position.x,z-camera.position.z)>9&&enemies.every(e=>e.dead||Math.hypot(x-e.group.position.x,z-e.group.position.z)>3));
+    const pool=candidates.length?candidates:districtSpawnPoints;
+    const point=pool[Math.floor(Math.random()*pool.length)];
+    args[0]=point[0];args[1]=point[1];
+  }
   traitSpawnEnemy(...args);
   const enemy=enemies[enemies.length-1];
   if(enemy&&traitActive('lowProfile'))enemy.aggroRange*=.65;
@@ -1261,3 +1302,57 @@ sniperPenetrationScan=function(){
   const wrong=enemies.find(enemy=>enemy.dead&&!deadBefore.has(enemy)&&!enemy.isTarget);
   if(wrong)failHitmanContract();
 };
+
+// District combat polish: firearms get controlled random deviation while
+// melee remains unaffected. Only the pistol family can score headshots.
+const districtGunHitScan=hitScan;
+hitScan=function(type){
+  if(type!=='pistol'||weaponMode==='knife'||equippedSlot!=='secondary')return districtGunHitScan(type);
+  const deadBefore=new Set(enemies.filter(enemy=>enemy.dead));
+  const origin=camera.getWorldPosition(new THREE.Vector3());
+  const def=weaponDefs[weaponMode]||weaponDefs.pistol;
+  const direction=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion);
+  const spread=weaponMode==='shotgun'?.34:.006+Math.min(.035,(def.range||24)*.00065);
+  const right=new THREE.Vector3(1,0,0).applyQuaternion(camera.quaternion);
+  const up=new THREE.Vector3(0,1,0).applyQuaternion(camera.quaternion);
+  direction.addScaledVector(right,(Math.random()-.5)*spread).addScaledVector(up,(Math.random()-.5)*(weaponMode==='shotgun'?.26:spread)).normalize();
+  const ray=new THREE.Raycaster(origin,direction,0,def.range||24),targets=[];
+  for(const enemy of enemies)if(!enemy.dead)targets.push(enemy.body,enemy.head);
+  const hit=ray.intersectObjects(targets,false)[0];
+  const end=hit?.point||origin.clone().addScaledVector(direction,def.range||24);bulletTracer(end);
+  if(!hit)return;
+  const enemy=enemies.find(item=>item.body===hit.object||item.head===hit.object);if(!enemy)return;
+  if(enemy.friendly&&!enemy.aggro){enemy.friendly=false;enemy.aggro=true;enemy.type='rusher';toast('CIVILIAN AGGRO // WITNESS ATTACKED');}
+  const canHeadshot=['pistol','revolver','sniper'].includes(weaponMode);
+  const headshot=canHeadshot&&hit.object===enemy.head;
+  enemy.health-=headshot?def.headDamage:def.damage/(weaponMode==='shotgun'?6:1);
+  enemy.hitUntil=performance.now()+260;impactMark(enemy,headshot);bloodBurst(enemy,headshot);
+  if(headshot){showCriticalHit();toast('CRITICAL HIT');}sound('hit');
+  if(enemy.health<=0&&!enemy.dead){enemy.dead=true;if(activeMode==='hitman'){if(enemy.isTarget){defeated=1;setTimeout(completeContract,500);}}else{defeated++;toast('Target handled');if(defeated>=targetCount)setTimeout(completeContract,500);}}
+  if(activeMode==='hitman'&&!enemy.isTarget&&enemy.dead&&!deadBefore.has(enemy))failHitmanContract();
+  updateHUD();
+};
+
+// Keep the HUD unambiguous: melee shows no ammunition, while utility keeps its
+// use count and firearms show their own magazine/reserve state.
+const districtHUD=updateHUD;
+updateHUD=function(){
+  districtHUD();
+  const label=document.querySelector('#ammo-label'),count=document.querySelector('#ammo-count');
+  if(equippedSlot==='primary'){if(label)label.textContent=(weaponDefs[weaponMode]?.name||'MELEE').toUpperCase();if(count)count.textContent='—';}
+};
+
+// Blood is a short-lived impact effect, never a permanent floating object.
+const districtBloodBurst=bloodBurst;
+bloodBurst=function(enemy,headshot=false){
+  const before=new Set(bloodBursts);districtBloodBurst(enemy,headshot);
+  for(const particle of bloodBursts){
+    if(before.has(particle))continue;
+    setTimeout(()=>{const index=bloodBursts.indexOf(particle);if(index!==-1){scene.remove(particle);bloodBursts.splice(index,1);}},450);
+  }
+};
+
+// Made Man should punish mistakes; an old ranged-AI multiplier was reducing
+// close attacks to roughly four damage, so normalize the final damage path.
+const districtDamage=takeDamage;
+takeDamage=function(amount){districtDamage(amount*1.75);};
