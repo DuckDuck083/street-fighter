@@ -626,10 +626,12 @@ const weaponChallenges={
 };
 const ledgerStats={totalKills:0,pistolKills:0,smgKills:0,closeRangeKills:0,longRangeKills:0,meleeKills:0,batHits:0,knuckleKills:0,contractsCompleted:0,wavesCompleted:0};
 let ledgerChallenges={};
+let survivalCheckpoint=1;
 try{
   const savedLedger=JSON.parse(localStorage.getItem(saveKey)||'null');
   if(savedLedger?.ledgerStats)Object.keys(ledgerStats).forEach(key=>{ledgerStats[key]=Math.max(0,Number(savedLedger.ledgerStats[key])||0);});
   if(savedLedger?.ledgerChallenges)ledgerChallenges={...savedLedger.ledgerChallenges};
+  if(Number.isFinite(savedLedger?.survivalCheckpoint))survivalCheckpoint=Math.max(1,Math.floor(savedLedger.survivalCheckpoint));
 }catch{}
 const traitPrice=17500;
 const traitDefs={
@@ -656,7 +658,7 @@ Object.values(weaponDefs).forEach(def=>{if(def.price>0)def.price=Math.round(def.
 function challengeProgress(id){const c=weaponChallenges[id];return c?.immediate?1:Math.min(c?.goal||1,ledgerStats[c?.stat]||0);}
 function challengeReady(id){const c=weaponChallenges[id];return Boolean(!c||c.immediate||ownedWeapons[id]||challengeProgress(id)>=c.goal||ledgerChallenges[id]);}
 function challengeLabel(id){const c=weaponChallenges[id];if(!c||c.immediate)return 'AVAILABLE NOW';const progress=challengeProgress(id);return `${c.text} ${progress}/${c.goal}`;}
-function saveLedger(){try{localStorage.setItem(saveKey,JSON.stringify({level:contractIndex+1,difficulty,money,ownedWeapons,loadout,ammoState,utilityUses,ledgerStats,ledgerChallenges,ownedTraits,equippedTrait,savedAt:Date.now()}));}catch{}}
+function saveLedger(){try{localStorage.setItem(saveKey,JSON.stringify({level:contractIndex+1,difficulty,money,ownedWeapons,loadout,ammoState,utilityUses,ledgerStats,ledgerChallenges,ownedTraits,equippedTrait,survivalCheckpoint,savedAt:Date.now()}));}catch{}}
 // Route every legacy autosave call through the ledger-aware serializer so
 // firing, reloading, shopping, and contract completion cannot erase challenges.
 saveArmory=saveLedger;
@@ -787,6 +789,17 @@ beginContract=function(){
   }
 };
 
+// Death sends survival runs back to the last confirmed checkpoint, not the
+// wave that was in progress. Other modes keep their normal retry behavior.
+document.querySelector('#retry-button').onclick=()=>{
+  if(activeMode==='survival'){
+    modeWave=Math.max(1,survivalCheckpoint);
+    toast(`RETURNING TO CHECKPOINT // WAVE ${modeWave}`);
+  }
+  document.querySelector('#death-screen')?.classList.add('hidden');
+  startGame();
+};
+
 // Stable gameplay core. The file previously wrapped the same four functions
 // repeatedly; these final implementations are the only ones used by the loop
 // for movement, combat, and enemy navigation.
@@ -879,11 +892,18 @@ completeContract=function(){
   modeCompleteLock=true;
   const reward=modeDefs.survival.reward+modeWave*20+targetCount*8;
   money+=reward;ledgerStats.contractsCompleted++;ledgerStats.wavesCompleted++;announceCompletedChallenges();saveLedger();
-  const clearedWave=modeWave,banner=document.querySelector('#wave-clear-banner'),copy=document.querySelector('#wave-clear-copy');
-  if(banner){if(copy)copy.textContent=`WAVE ${clearedWave} // +$${reward} // RESPAWNING AT THE SAFEHOUSE`;banner.classList.remove('hidden','show');void banner.offsetWidth;banner.classList.add('show');setTimeout(()=>banner.classList.add('hidden'),1800);}
+  const clearedWave=modeWave,isCheckpoint=clearedWave%3===0,banner=document.querySelector('#wave-clear-banner'),copy=document.querySelector('#wave-clear-copy');
+  if(isCheckpoint)survivalCheckpoint=clearedWave+1;
+  if(banner){if(copy)copy.textContent=isCheckpoint?`WAVE ${clearedWave} // CHECKPOINT REACHED // +$${reward}`:`WAVE ${clearedWave} CLEARED // +$${reward} // NEXT WAVE INCOMING`;banner.classList.remove('hidden','show');void banner.offsetWidth;banner.classList.add('show');setTimeout(()=>banner.classList.add('hidden'),isCheckpoint?2600:2400);}
   toast(`WAVE ${clearedWave} CLEARED // +$${reward}`);
   const savedRound={health:player.health,stamina:player.stamina,ammoState:JSON.parse(JSON.stringify(ammoState)),utilityUses:{...utilityUses},equippedSlot,weaponMode};
-  modeWave++;camera.position.set(0,1.65,8);player.velocity.set(0,0,0);player.grounded=true;modeCompleteLock=false;beginContract();
+  if(isCheckpoint){
+    saveLedger();document.exitPointerLock?.();document.querySelector('#hud')?.classList.add('hidden');
+    const panel=document.querySelector('#complete-screen');if(panel){panel.classList.add('checkpoint-confirm');panel.classList.remove('hidden');panel.querySelector('.eyebrow').textContent='SAFEHOUSE // CHECKPOINT CONFIRMED';panel.querySelector('h2').textContent=`Wave ${clearedWave} secured`;if(copy)document.querySelector('#completion-copy').textContent=`Checkpoint ${survivalCheckpoint} is secured. Your next run starts at Wave ${survivalCheckpoint}. Cash earned: $${reward}.`;document.querySelector('#next-button').textContent=`Confirm // Start Wave ${survivalCheckpoint}`;}
+    started=false;modeCompleteLock=false;return;
+  }
+  modeWave++;
+  camera.position.set(0,1.65,8);player.velocity.set(0,0,0);player.grounded=true;modeCompleteLock=false;beginContract();
   player.health=savedRound.health;player.stamina=savedRound.stamina;ammoState=savedRound.ammoState;utilityUses=savedRound.utilityUses;
   const heldId=savedRound.equippedSlot==='utility'?loadout.utility:savedRound.weaponMode;
   if(heldId&&weaponDefs[heldId]&&ownedWeapons[heldId])equipWeapon(heldId);

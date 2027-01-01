@@ -8,6 +8,10 @@ body { user-select: none; }
 #game-shell { position: relative; isolation: isolate; }
 #game-canvas { position: absolute; inset: 0; cursor: crosshair; background: radial-gradient(circle at 50% 35%, #20292d 0%, #11171b 58%, #070a0c 100%); }
 .screen-card { position: absolute; z-index: 5; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, calc(100vw - 32px)); padding: 38px 42px; background: linear-gradient(145deg, rgba(20,25,26,.97), rgba(11,14,15,.95)); border: 1px solid rgba(255,255,255,.16); box-shadow: 0 20px 80px rgba(0,0,0,.55), inset 0 1px rgba(255,255,255,.06); }
+.screen-card.checkpoint-confirm { width:min(680px,calc(100vw - 32px)); padding:52px 54px; border:3px solid var(--gold); box-shadow:0 0 0 5px rgba(226,177,92,.12),0 0 70px rgba(226,177,92,.3),0 24px 90px rgba(0,0,0,.8); text-align:center; }
+.checkpoint-confirm .eyebrow { font-size:14px; color:#ffe19a; }
+.checkpoint-confirm h2 { color:#fff1c2; font-size:clamp(58px,8vw,92px); text-shadow:0 0 22px rgba(226,177,92,.35); }
+.checkpoint-confirm .lede { font-size:15px; }
 .screen-card:before { content: ''; position: absolute; left: -1px; top: 26px; width: 3px; height: 84px; background: var(--red); }
 .eyebrow, .panel-label, .chip-label { color: var(--gold); letter-spacing: .17em; font-size: 11px; font-weight: 500; }
 h1, h2 { margin: 12px 0 10px; font-family: 'Barlow Condensed', sans-serif; letter-spacing: .02em; text-transform: uppercase; font-size: clamp(54px, 8vw, 88px); line-height: .82; font-weight: 700; }
