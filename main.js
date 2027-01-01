@@ -613,7 +613,8 @@ try{
 // Only the knife, rusty pistol, and basic med pack are immediate starters.
 // Everything else remains challenge-locked and now costs enough to feel like
 // a meaningful contract reward.
-Object.assign(weaponDefs,{medpack:{price:450},revolver:{price:900},smg:{price:2200},shotgun:{price:3000},sniper:{price:5000},smoke:{price:700},adrenaline:{price:1000},flashbang:{price:850},switchblade:{price:1400},baseballbat:{price:1800},crowbar:{price:1200},brassknuckles:{price:1600}});
+const priceOverrides={medpack:450,revolver:900,smg:2200,shotgun:3000,sniper:5000,smoke:700,adrenaline:1000,flashbang:850,switchblade:1400,baseballbat:1800,crowbar:1200,brassknuckles:1600};
+Object.entries(priceOverrides).forEach(([id,price])=>{if(weaponDefs[id])weaponDefs[id].price=price;});
 function challengeProgress(id){const c=weaponChallenges[id];return c?.immediate?1:Math.min(c?.goal||1,ledgerStats[c?.stat]||0);}
 function challengeReady(id){const c=weaponChallenges[id];return Boolean(!c||c.immediate||ownedWeapons[id]||challengeProgress(id)>=c.goal||ledgerChallenges[id]);}
 function challengeLabel(id){const c=weaponChallenges[id];if(!c||c.immediate)return 'AVAILABLE NOW';const progress=challengeProgress(id);return `${c.text} ${progress}/${c.goal}`;}
