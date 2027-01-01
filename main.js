@@ -16,6 +16,23 @@ const enemyProjectiles = [];
 const player = { health: 100, stamina: 100, velocity: new THREE.Vector3(), grounded: true, yaw: 0, pitch: 0, recoil: 0, safeX: 0, safeZ: 8, attackUntil: 0, attackType: '', attackCooldown: 0, dead: false };
 let started = false, paused = false, contractIndex = 0, targetCount = 4, defeated = 0, audioContext, sensitivity = .0022, feedback = true, pistolUnlocked = false, weaponMode = 'knife', pistolCooldown = 0, ammo = 6, reserveAmmo = 10, reloading = false, triggerHeld = false, difficulty = { enemySpeed: 4.2, enemyDamage: 8, enemyHealth: 60, countBonus: 0 };
 const saveKey='street-fighter-progress-v1';
+const weaponDefs={
+  knife:{name:'Combat Knife',slot:'primary',price:0,damage:28,fireRate:260,range:3.1,description:'Fast close-quarters slash. The family standard.'},
+  switchblade:{name:'Switchblade',slot:'primary',price:180,damage:6,fireRate:110,range:2.9,description:'Lightning-fast double slash with low damage per hit.'},
+  baseballbat:{name:'Baseball Bat',slot:'primary',price:320,damage:42,fireRate:480,range:4.8,description:'A broad sweeping swing that can hit several enemies.'},
+  crowbar:{name:'Crowbar',slot:'primary',price:420,damage:86,fireRate:900,range:3.5,description:'Slow, heavy blunt damage for hard targets.'},
+  brassknuckles:{name:'Brass Knuckles',slot:'primary',price:260,damage:30,fireRate:430,range:2.7,description:'Medium punch damage. Consecutive hits build attack speed.'},
+  pistol:{name:'Pistol',slot:'secondary',price:0,damage:22,headDamage:55,fireRate:320,range:24,magazine:6,reserve:10,reload:900,description:'A rusty starter sidearm for finishing wounded targets.'},
+  revolver:{name:'Revolver',slot:'secondary',price:260,damage:24,headDamage:60,fireRate:430,range:24,magazine:6,reserve:10,reload:1100,description:'An old revolver with limited punch; use it to finish fights.'},
+  smg:{name:'SMG',slot:'secondary',price:650,damage:18,headDamage:38,fireRate:100,range:22,magazine:24,reserve:48,reload:1250,description:'Fast spray weapon. Great when the alley gets crowded.'},
+  tommygun:{name:'Tommy Gun',slot:'secondary',price:900,damage:20,headDamage:42,fireRate:75,range:24,magazine:50,reserve:150,reload:1650,description:'High-capacity automatic machine gun with a fast firing speed.'},
+  shotgun:{name:'Shotgun',slot:'secondary',price:900,damage:75,headDamage:95,fireRate:550,range:14,magazine:5,reserve:15,reload:1400,description:'Close-range street sweeper with serious stopping power.'},
+  sniper:{name:'Contract Sniper',slot:'secondary',price:0,damage:220,headDamage:500,fireRate:600,range:70,magazine:5,reserve:15,reload:1500,description:'Extremely powerful scoped rifle issued for Hitman contracts.'},
+  smoke:{name:'Smoke Grenade',slot:'utility',price:180,uses:2,description:'Breaks sightlines for a few seconds.'},
+  medpack:{name:'First Aid Kit',slot:'utility',price:220,uses:2,description:'Restores 35 health. Two field uses.'},
+  adrenaline:{name:'Adrenaline Shot',slot:'utility',price:240,uses:3,description:'Refills stamina and boosts movement briefly.'},
+  flashbang:{name:'Flashbang',slot:'utility',price:200,uses:2,description:'Confuses enemies for a moment.'}
+};
 Object.assign(weaponDefs,{molotov:{name:'Molotov Cocktail',slot:'utility',price:8500,uses:2,description:'Vintage firebomb. Creates a burning area that damages enemies over time.'}});
 let money=0,ownedWeapons={knife:true,pistol:true,medpack:true},loadout={primary:'knife',secondary:'pistol',utility:'medpack'},ammoState={pistol:{ammo:6,reserve:10},revolver:{ammo:6,reserve:10},smg:{ammo:24,reserve:48},tommygun:{ammo:50,reserve:150},shotgun:{ammo:5,reserve:15},sniper:{ammo:5,reserve:15}},utilityUses={medpack:2};
 let equippedSlot='primary',adrenalineUntil=0,aiming=false;
