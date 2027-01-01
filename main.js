@@ -16,7 +16,7 @@ const enemyProjectiles = [];
 const player = { health: 100, stamina: 100, velocity: new THREE.Vector3(), grounded: true, yaw: 0, pitch: 0, recoil: 0, safeX: 0, safeZ: 8, attackUntil: 0, attackType: '', attackCooldown: 0, dead: false };
 let started = false, paused = false, contractIndex = 0, targetCount = 4, defeated = 0, audioContext, sensitivity = .0022, feedback = true, pistolUnlocked = false, weaponMode = 'knife', pistolCooldown = 0, ammo = 6, reserveAmmo = 10, reloading = false, triggerHeld = false, difficulty = { enemySpeed: 4.2, enemyDamage: 8, enemyHealth: 60, countBonus: 0 };
 const saveKey='street-fighter-progress-v1';
-const weaponDefs={knife:{name:'Combat Knife',slot:'primary',price:0,damage:28,fireRate:260,range:3.1,description:'Fast close-quarters slash. The family standard.'},pistol:{name:'Pistol',slot:'secondary',price:0,damage:22,headDamage:55,fireRate:320,range:24,magazine:6,reserve:10,reload:900,description:'A rusty starter sidearm for finishing wounded targets.'},revolver:{name:'Revolver',slot:'secondary',price:260,damage:24,headDamage:60,fireRate:430,range:24,magazine:6,reserve:10,reload:1100,description:'An old revolver with limited punch; use it to finish fights.'},smg:{name:'SMG',slot:'secondary',price:650,damage:18,headDamage:38,fireRate:100,range:22,magazine:24,reserve:48,reload:1250,description:'Fast spray weapon. Great when the alley gets crowded.'},tommygun:{name:'Tommy Gun',slot:'secondary',price:900,damage:20,headDamage:42,fireRate:75,range:24,magazine:50,reserve:150,reload:1650,description:'High-capacity automatic machine gun. Fires even faster when you are badly hurt.'},shotgun:{name:'Shotgun',slot:'secondary',price:900,damage:75,headDamage:95,fireRate:550,range:14,magazine:5,reserve:15,reload:1400,description:'Close-range street sweeper with serious stopping power.'},sniper:{name:'Contract Sniper',slot:'secondary',price:0,damage:220,headDamage:500,fireRate:600,range:70,magazine:5,reserve:15,reload:1500,description:'Extremely powerful scoped rifle issued for Hitman contracts.'},smoke:{name:'Smoke Grenade',slot:'utility',price:180,uses:2,description:'Breaks sightlines for a few seconds.'},medpack:{name:'Med Pack',slot:'utility',price:220,uses:2,description:'Restores 35 health. Two field uses.'},adrenaline:{name:'Adrenaline Shot',slot:'utility',price:240,uses:3,description:'Refills stamina and boosts movement briefly.'},flashbang:{name:'Flashbang',slot:'utility',price:200,uses:2,description:'Blinds the alley for a moment.'}};
+Object.assign(weaponDefs,{molotov:{name:'Molotov Cocktail',slot:'utility',price:8500,uses:2,description:'Vintage firebomb. Creates a burning area that damages enemies over time.'}});
 let money=0,ownedWeapons={knife:true,pistol:true,medpack:true},loadout={primary:'knife',secondary:'pistol',utility:'medpack'},ammoState={pistol:{ammo:6,reserve:10},revolver:{ammo:6,reserve:10},smg:{ammo:24,reserve:48},tommygun:{ammo:50,reserve:150},shotgun:{ammo:5,reserve:15},sniper:{ammo:5,reserve:15}},utilityUses={medpack:2};
 let equippedSlot='primary',adrenalineUntil=0,aiming=false;
 let shotWeapon='pistol';
@@ -77,7 +77,7 @@ function blockedAt(x,z,r=.42) { return obstacles.some(o=>Math.abs(x-o.x)<o.w/2+r
 function resolvePlayerCollision(){if(blockedAt(camera.position.x,camera.position.z,.52)){camera.position.x=player.safeX;camera.position.z=player.safeZ;player.velocity.x=0;player.velocity.z=0;}else{player.safeX=camera.position.x;player.safeZ=camera.position.z;}}
 function unstickEnemies(){for(const e of enemies){if(e.dead||!blockedAt(e.group.position.x,e.group.position.z,.42))continue;const to=camera.position.clone().sub(e.group.position);to.y=0;const side=new THREE.Vector3(-to.z,0,to.x).normalize();const options=[side,side.clone().negate(),new THREE.Vector3(to.x,0,to.z).normalize().negate()];for(const v of options){const nx=e.group.position.x+v.x*.16,nz=e.group.position.z+v.z*.16;if(!blockedAt(nx,nz,.42)){e.group.position.x=nx;e.group.position.z=nz;break;}}}}
 function updateHUD(){document.querySelector('#health-value').textContent=Math.max(0,Math.ceil(player.health));document.querySelector('#health-bar').style.width=Math.max(0,player.health)+'%';document.querySelector('#contract-progress').textContent=`Targets remaining: ${targetCount-defeated}`;document.querySelector('#progress-bar').style.width=(defeated/targetCount*100)+'%';document.querySelector('#stamina-bar').style.width=player.stamina+'%';const utility=loadout.utility;document.querySelector('#ammo-label').textContent=equippedSlot==='utility'?weaponDefs[utility].name.toUpperCase():(weaponMode==='knife'?'KNIFE READY':(reloading?'RELOADING':weaponDefs[weaponMode]?.name.toUpperCase()||'WEAPON'));document.querySelector('#ammo-count').textContent=equippedSlot==='utility'?`${utilityUses[utility]??0} USES`:weaponMode==='knife'?'—':`${ammo} / ${reserveAmmo}`;document.querySelector('#hud-money').textContent=`$${money}`;document.querySelector('#menu-money').textContent=`$${money}`;[['primary','slot-primary'],['secondary','slot-secondary'],['utility','slot-utility']].forEach(([slot,id])=>{const el=document.querySelector(`#${id}`);if(el){el.classList.toggle('active',equippedSlot===slot);el.querySelector('span').textContent=weaponDefs[loadout[slot]]?.name.toUpperCase()||'EMPTY';}});}
-function useUtility(){if(!started||paused||equippedSlot!=='utility')return;const id=loadout.utility,uses=utilityUses[id]??0;if(uses<=0){toast('Utility depleted');return;}utilityUses[id]=uses-1;if(id==='medpack'){player.health=Math.min(100,player.health+35);toast('Med pack used // +35 HP');}else if(id==='adrenaline'){player.stamina=100;adrenalineUntil=performance.now()+5000;document.querySelector('#game-shell').classList.add('adrenaline-boost');setTimeout(()=>document.querySelector('#game-shell').classList.remove('adrenaline-boost'),5000);toast('ADRENALINE // SPEED BOOST x1.75');}else if(id==='flashbang'){const flash=document.querySelector('#utility-flash');flash.classList.remove('utility-flash-active');void flash.offsetWidth;flash.classList.add('utility-flash-active');toast('Flash out');}else if(id==='smoke'){const cloud=new THREE.Mesh(new THREE.SphereGeometry(2.2,12,8),new THREE.MeshBasicMaterial({color:0x566064,transparent:true,opacity:.25,depthWrite:false}));cloud.position.copy(camera.position);cloud.position.y=.9;scene.add(cloud);utilityEffects.push({mesh:cloud,until:performance.now()+4500});toast('Smoke deployed');}saveArmory();updateHUD();}
+function useUtility(){if(!started||paused||equippedSlot!=='utility')return;const id=loadout.utility,uses=utilityUses[id]??0;if(uses<=0){toast('Utility depleted');return;}utilityUses[id]=uses-1;if(id==='medpack'){player.health=Math.min(100,player.health+35);toast('FIRST AID KIT USED // +35 HP');}else if(id==='adrenaline'){player.stamina=100;adrenalineUntil=performance.now()+5000;document.querySelector('#game-shell').classList.add('adrenaline-boost');setTimeout(()=>document.querySelector('#game-shell').classList.remove('adrenaline-boost'),5000);toast('ADRENALINE // SPEED BOOST x1.75');}else if(id==='flashbang'){const flash=document.querySelector('#utility-flash');flash.classList.remove('utility-flash-active');void flash.offsetWidth;flash.classList.add('utility-flash-active');toast('Flash out');}else if(id==='smoke'){const cloud=new THREE.Mesh(new THREE.SphereGeometry(2.2,12,8),new THREE.MeshBasicMaterial({color:0x566064,transparent:true,opacity:.25,depthWrite:false}));cloud.position.copy(camera.position);cloud.position.y=.9;scene.add(cloud);utilityEffects.push({mesh:cloud,until:performance.now()+4500});toast('Smoke deployed');}saveArmory();updateHUD();}
 function completeContract(){if(!started)return;const reward=70+targetCount*8;money+=reward;saveArmory();document.exitPointerLock?.();document.querySelector('#complete-screen').classList.remove('hidden');document.querySelector('#hud').classList.add('hidden');document.querySelector('#completion-copy').textContent=`${contracts[contractIndex%contracts.length].count} targets handled. $${reward} added to the family account.`;started=false;}
 function repairHealthBars(){for(const e of enemies){if(!e.healthUI||!e.healthFill)continue;const ratio=Math.max(0,e.health/e.maxHealth);e.healthUI.position.y=2.12;e.healthUI.renderOrder=20;e.healthUI.children.forEach(s=>{if(s.material){s.material.depthTest=false;s.material.depthWrite=false;}});e.healthFill.center.set(.5,.5);e.healthFill.position.x=-.4+(.8*ratio)/2;e.healthFill.scale.x=.8*ratio;}}
 function updateUtilityEffects(){const now=performance.now();for(let i=utilityEffects.length-1;i>=0;i--){const fx=utilityEffects[i];if(now>=fx.until){scene.remove(fx.mesh);utilityEffects.splice(i,1);}else{fx.mesh.material.opacity=.15+.1*Math.sin(now*.004);}}}
@@ -131,8 +131,8 @@ addEventListener('keydown',e=>{if(e.code==='Digit1')selectSlot('primary');if(e.c
 function attack(type){const now=performance.now();if(equippedSlot!=='primary'||weaponMode!=='knife'||!started||paused||player.dead||player.attackUntil>now||now<player.attackCooldown)return;player.attackType=type==='slash'?'slash':'jab';player.attackUntil=now+(type==='jab'?310:330);player.attackCooldown=now+(type==='jab'?760:340);sound('swing');}
 function reloadPistol(){const def=weaponDefs[weaponMode];if(!def||def.slot==='melee'||reloading)return;const state=ammoState[weaponMode]||(ammoState[weaponMode]={ammo:def.magazine,reserve:def.reserve});if(state.ammo>=def.magazine||state.reserve<=0)return;reloading=true;toast('Reloading '+def.name);updateHUD();setTimeout(()=>{const load=Math.min(def.magazine-state.ammo,state.reserve);state.ammo+=load;state.reserve-=load;ammo=state.ammo;reserveAmmo=state.reserve;reloading=false;saveArmory();updateHUD();},def.reload);}
 function updateHUD(){document.querySelector('#health-value').textContent=Math.max(0,Math.ceil(player.health));document.querySelector('#health-bar').style.width=Math.max(0,player.health)+'%';document.querySelector('#contract-progress').textContent=`Targets remaining: ${targetCount-defeated}`;document.querySelector('#progress-bar').style.width=(defeated/targetCount*100)+'%';document.querySelector('#stamina-bar').style.width=player.stamina+'%';const utility=loadout.utility;document.querySelector('#ammo-label').textContent=equippedSlot==='utility'?weaponDefs[utility].name.toUpperCase():(weaponMode==='knife'?'KNIFE READY':(reloading?'RELOADING':weaponDefs[weaponMode]?.name.toUpperCase()||'WEAPON'));document.querySelector('#ammo-count').textContent=equippedSlot==='utility'?`${utilityUses[utility]??0} USES`:weaponMode==='knife'?'—':`${ammo} / ${reserveAmmo}`;document.querySelector('#hud-money').textContent=`$${money}`;document.querySelector('#menu-money').textContent=`$${money}`;[['primary','slot-primary'],['secondary','slot-secondary'],['utility','slot-utility']].forEach(([slot,id])=>{const el=document.querySelector(`#${id}`);if(el){el.classList.toggle('active',equippedSlot===slot);el.querySelector('span').textContent=weaponDefs[loadout[slot]]?.name.toUpperCase()||'EMPTY';}});}
-function addMedPackPickups(){[[-5,-4],[5,-18],[-6,-31],[6,-43],[0,-12]].forEach(([x,z])=>{const g=new THREE.Group();g.position.set(x,.18,z);const body=new THREE.Mesh(new THREE.BoxGeometry(.42,.25,.3),new THREE.MeshStandardMaterial({color:0xe0e1d6,roughness:.8}));const red=new THREE.MeshBasicMaterial({color:0xb42f2f});const v=new THREE.Mesh(new THREE.BoxGeometry(.08,.2,.025),red);const h=new THREE.Mesh(new THREE.BoxGeometry(.2,.08,.025),red);v.position.set(0,.02,-.17);h.position.set(0,.02,-.17);g.add(body,v,h);const beacon=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,1.1,6),new THREE.MeshBasicMaterial({color:0x72e0a0,transparent:true,opacity:.7}));beacon.position.y=.65;g.add(beacon);const label=makeEnemyLabel('MED PACK // +25',0x62c58c);label.scale.set(1.45,.18,1);label.position.y=1.2;g.add(label);scene.add(g);medPacks.push({group:g,beacon,label,collected:false});});}
-function updateMedPackPickups(){const now=performance.now();for(const pack of medPacks){if(pack.collected)continue;pack.group.rotation.y+=.01;pack.beacon.material.opacity=.5+.25*Math.sin(now*.004);if(camera.position.distanceTo(pack.group.position)<2.35){pack.collected=true;pack.group.visible=false;player.health=Math.min(100,player.health+25);toast('MED PACK FOUND // +25 HP');updateHUD();}}}
+function addMedPackPickups(){[[-5,-4],[5,-18],[-6,-31],[6,-43],[0,-12]].forEach(([x,z])=>{const g=new THREE.Group();g.position.set(x,.18,z);const body=new THREE.Mesh(new THREE.BoxGeometry(.42,.25,.3),new THREE.MeshStandardMaterial({color:0xe0e1d6,roughness:.8}));const red=new THREE.MeshBasicMaterial({color:0xb42f2f});const v=new THREE.Mesh(new THREE.BoxGeometry(.08,.2,.025),red);const h=new THREE.Mesh(new THREE.BoxGeometry(.2,.08,.025),red);v.position.set(0,.02,-.17);h.position.set(0,.02,-.17);g.add(body,v,h);const beacon=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,1.1,6),new THREE.MeshBasicMaterial({color:0x72e0a0,transparent:true,opacity:.7}));beacon.position.y=.65;g.add(beacon);const label=makeEnemyLabel('FIRST AID KIT // +25',0x62c58c);label.scale.set(1.45,.18,1);label.position.y=1.2;g.add(label);scene.add(g);medPacks.push({group:g,beacon,label,collected:false});});}
+function updateMedPackPickups(){const now=performance.now();for(const pack of medPacks){if(pack.collected)continue;pack.group.rotation.y+=.01;pack.beacon.material.opacity=.5+.25*Math.sin(now*.004);if(camera.position.distanceTo(pack.group.position)<2.35){pack.collected=true;pack.group.visible=false;player.health=Math.min(100,player.health+25);toast('FIRST AID KIT FOUND // +25 HP');updateHUD();}}}
 function resetRoundResources(){for(const id of Object.keys(weaponDefs)){const def=weaponDefs[id];if(def.magazine&&(ownedWeapons[id]||id==='sniper'))ammoState[id]={ammo:def.magazine,reserve:def.reserve};if(def.uses&&ownedWeapons[id])utilityUses[id]=def.uses;}for(const pack of ammoPacks){pack.userData.collected=false;pack.visible=true;if(pack.userData.beacon)pack.userData.beacon.visible=true;if(pack.userData.waypoint)pack.userData.waypoint.visible=true;}for(const pack of medPacks){pack.collected=false;pack.group.visible=true;}}
 function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05);unstickEnemies();repairHealthBars();updateUtilityEffects();updateEnemyProjectiles(dt);updateMedPackPickups();update(dt);resolvePlayerCollision();renderer.render(scene,camera);} buildMap(); addMedPackPickups(); addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 
@@ -142,8 +142,7 @@ let activeMode='survival', modeWave=1, modeTimer=0, tutorialIndex=0, modeComplet
 const modeDefs={
   survival:{name:'Survival',description:'Fight escalating waves and learn the enemy roster.',reward:90},
   hitman:{name:'Hitman',description:'Locate the marked target and eliminate them before the backup closes in.',reward:130},
-  timed:{name:'Timed Contracts',description:'Clear the alley before the clock runs out.',reward:120},
-  boss:{name:'Boss Contracts',description:'Break through the crew and put the rival crime boss down.',reward:220}
+  timed:{name:'Timed Contracts',description:'Defuse the time bomb by clearing the alley before it detonates.',reward:120}
 };
 const enemyRoster={
   rival:{name:'Rival Gangster',short:'Gangster',introduced:1,color:0x9c4038,hp:58,speed:1.02,damage:7,behavior:'melee',desc:'Basic melee rival.'},
@@ -178,7 +177,7 @@ function addNeighborhoodDecor(){
 }
 function modeMenuCard(id){const m=modeDefs[id];return `<article class="weapon-card mode-card ${activeMode===id?'selected':''}" data-mode="${id}"><div class="slot-label">CONTRACT TYPE</div><h3>${m.name}</h3><p>${m.description}</p><div class="mode-reward">BASE PAY $${m.reward}</div></article>`;}
 function renderModeMenu(){document.querySelector('#modes-content').innerHTML=`<div class="money-display">SELECT A CONTRACT TYPE</div><div class="armory-grid">${Object.keys(modeDefs).map(modeMenuCard).join('')}</div>`;document.querySelectorAll('[data-mode]').forEach(card=>card.onclick=()=>{activeMode=card.dataset.mode;renderModeMenu();toast(`${modeDefs[activeMode].name} selected`);});}
-const tutorialLessons=[['MOVE','WASD moves through the neighborhood. Hold SHIFT to sprint. SPACE jumps. Mouse-look is enabled after you press play.'],['MELEE','Press 1 for the knife. LMB performs a sweeping slash; RMB performs a slower, higher-damage jab.'],['GUNS','Press 2 for your gun. LMB fires, R reloads, and headshots deal critical damage.'],['UTILITY','Press 3 for your utility. LMB uses the equipped med pack, smoke, flashbang, or adrenaline shot.'],['CONTRACTS','Clear objectives, collect cash, and use the safehouse Loadout, Shop, and Inventory screens between contracts.']];
+const tutorialLessons=[['MOVE','WASD moves through the neighborhood. Hold SHIFT to sprint. SPACE jumps. Mouse-look is enabled after you press play.'],['MELEE','Press 1 for the knife. LMB performs a sweeping slash; RMB performs a slower, higher-damage jab.'],['GUNS','Press 2 for your gun. LMB fires, R reloads, and headshots deal critical damage.'],['UTILITY','Press 3 for your utility. LMB uses the equipped first aid kit, smoke, flashbang, or adrenaline shot.'],['CONTRACTS','Clear objectives, collect cash, and use the safehouse Loadout, Shop, and Inventory screens between contracts.']];
 function renderTutorialMenu(){document.querySelector('#tutorial-content').innerHTML=`<div class="money-display">A SHORT FIELD GUIDE</div><div class="tutorial-step"><b>WHAT YOU WILL LEARN</b><p>Movement, combat, utilities, contracts, and the safehouse economy.</p></div><button class="primary-button" id="tutorial-start-button">Start tutorial</button>`;document.querySelector('#tutorial-start-button').onclick=()=>startTutorial();}
 function renderMenu(name){document.querySelectorAll('.menu-content').forEach(el=>el.classList.add('hidden'));const content=document.querySelector(`#${name}-content`);if(content)content.classList.remove('hidden');document.querySelector('#menu-panel-title').textContent=name==='modes'?'Game Modes':name==='tutorial'?'Tutorial':name[0].toUpperCase()+name.slice(1);document.querySelector('#menu-panel').classList.remove('hidden');document.querySelector('#start-screen').classList.add('menu-dim');if(name==='loadout')renderLoadout();if(name==='shop')renderShop();if(name==='inventory')renderInventory();if(name==='modes')renderModeMenu();if(name==='tutorial')renderTutorialMenu();}
 function updateModeHUD(){const mode=modeDefs[activeMode];const modeEl=document.querySelector('#mode-value');if(modeEl)modeEl.textContent=mode.name.toUpperCase();const wavePanel=document.querySelector('#wave-panel');if(!wavePanel)return;wavePanel.classList.toggle('hidden',activeMode!=='survival');if(activeMode==='survival'){const types=rosterForWave(modeWave).map(id=>enemyRoster[id].short).join(' / ');document.querySelector('#wave-title').textContent=`WAVE ${modeWave}`;document.querySelector('#wave-upcoming').textContent=`AVAILABLE: ${types}`;const remaining={};enemies.forEach(e=>{if(!e.dead)remaining[e.role]=(remaining[e.role]||0)+1;});document.querySelector('#wave-remaining').textContent='ON STREET: '+(Object.entries(remaining).map(([id,n])=>`${n} ${enemyRoster[id]?.short||id}`).join(' / ')||'CLEAR');}}
@@ -203,7 +202,7 @@ function updateAimCamera(dt){camera.fov=THREE.MathUtils.damp(camera.fov,aiming?(
 function updateModeAI(dt){const now=performance.now();for(const e of enemies){if(e.dead)continue;const to=camera.position.clone().sub(e.group.position);to.y=0;const dist=to.length();steerEnemyAroundObstacle(e,to,dt);if(e.aiKind==='ranged'){e.attackAt=Infinity;const desiredRange=e.role==='federal'?11:e.role==='detective'?10:9;if(dist<desiredRange){const away=to.clone().normalize().negate().multiplyScalar(dt*(e.role==='federal'?1.7:1.3));const nx=e.group.position.x+away.x,nz=e.group.position.z+away.z;if(!blockedAt(nx,nz,.42)){e.group.position.x=nx;e.group.position.z=nz;}}else if(dist<7){const side=new THREE.Vector3(-to.z,0,to.x).normalize().multiplyScalar(e.dodgeDir*dt*1.8);const nx=e.group.position.x+side.x,nz=e.group.position.z+side.z;if(!blockedAt(nx,nz,.42)){e.group.position.x=nx;e.group.position.z=nz;}}if(now>e.nextShot&&dist<22){const shotDelay=e.role==='federal'?4200:e.role==='detective'?3800:e.role==='officer'?3400:3000;e.nextShot=now+shotDelay+Math.random()*900;e.swingUntil=now+300;enemyFireFeedback(e,Math.random()<.38);}}else if(e.aiKind==='flanker'){if(now>e.nextDodge){e.dodgeDir=Math.random()<.5?-1:1;e.nextDodge=now+700+Math.random()*900;}const side=new THREE.Vector3(-to.z,0,to.x).normalize().multiplyScalar(e.dodgeDir*dt*(e.role==='hitman'?2.2:1.15));const nx=e.group.position.x+side.x,nz=e.group.position.z+side.z;if(!blockedAt(nx,nz,.42)){e.group.position.x=nx;e.group.position.z=nz;}}if(e.bodyMat){e.body.material=e.bodyMat;e.arm1.material=e.bodyMat;e.arm2.material=e.bodyMat;}if(e.legsMat)e.group.children.filter(child=>child.position.y<.4).forEach(child=>child.material=e.legsMat);}
   for(const e of enemies){if(e.isTarget&&!e.dead){e.healthUI.children.forEach(s=>{if(s.material)s.material.color.set(0xffd34f);});}}if(defeated>=targetCount)completeContract();updateModeHUD();
 }
-function updateModeClock(dt){if(!started||activeMode!=='timed')return;modeTimer-=dt;const title=document.querySelector('#contract-title');if(title)title.textContent=`${modeDefs.timed.name} // ${Math.max(0,Math.ceil(modeTimer))}s`;if(modeTimer<=0&&!modeCompleteLock){toast('Time expired');player.dead=true;started=false;document.exitPointerLock?.();document.querySelector('#hud').classList.add('hidden');document.querySelector('#death-screen').classList.remove('hidden');}}
+function updateModeClock(dt){if(!started||activeMode!=='timed')return;modeTimer-=dt;const title=document.querySelector('#contract-title');if(title)title.textContent=`TIME BOMB // ${Math.max(0,Math.ceil(modeTimer))}s`;if(modeTimer<=0&&!modeCompleteLock){toast('TIME BOMB DETONATED // CONTRACT FAILED');player.dead=true;started=false;document.exitPointerLock?.();document.querySelector('#hud').classList.add('hidden');document.querySelector('#death-screen').classList.remove('hidden');}}
 let frameFaultShown=false;
 function loop(){
   requestAnimationFrame(loop);
@@ -236,13 +235,14 @@ function selectSlot(slot){const id=loadout[slot];if(!id||!ownedWeapons[id]){toas
 loop();
 
 modeDefs.tutorial={name:'Tutorial',description:'A guided safehouse lesson with two practice rivals.',reward:30};
+delete modeDefs.boss;
 let tutorialPractice=false;
 const tutorialGuide=[
   ['WELCOME TO THE FAMILY','This short lesson teaches the controls used in every contract. Press NEXT LESSON to continue.'],
   ['MOVE','WASD moves. SHIFT sprints while stamina lasts. SPACE jumps. Click PLAY at the end to enter the practice alley.'],
   ['MELEE','Press 1 for the knife. LMB slashes in a wide arc. RMB performs a slower, stronger jab.'],
   ['GUNS','Press 2 for your gun. LMB fires. R reloads. Aim at an enemy head for a critical hit.'],
-  ['UTILITY','Press 3 for your utility. LMB uses med packs, smoke, flashbangs, or adrenaline shots.'],
+  ['UTILITY','Press 3 for your utility. LMB uses first aid kits, smoke, flashbangs, or adrenaline shots.'],
   ['SAFEHOUSE','Contracts pay cash. Use Loadout to equip owned items, Shop to buy them, and Inventory to review them.']
 ];
 function renderTutorialMenu(){document.querySelector('#tutorial-content').innerHTML=`<div class="money-display">FIELD TRAINING // 6 LESSONS</div><div class="tutorial-step"><b>LEARN THE STREET ROUTINE</b><p>Complete the lessons, then clear two weak practice rivals. You can skip directly to the alley at any time.</p></div><button class="primary-button" id="tutorial-start-button">Begin lessons</button>`;document.querySelector('#tutorial-start-button').onclick=startTutorial;}
@@ -271,7 +271,7 @@ function repairEnemyLabels(){for(const e of enemies){const label=e.group.childre
 const currentModeAI=updateModeAI;updateModeAI=function(dt){currentModeAI(dt);repairEnemyLabels();};
 function reloadPistol(){const def=weaponDefs[weaponMode];if(!def||def.slot!=='secondary'||equippedSlot!=='secondary'||reloading)return;const state=ammoState[weaponMode]||(ammoState[weaponMode]={ammo:def.magazine,reserve:def.reserve});if(state.ammo>=def.magazine||state.reserve<=0)return;reloading=true;setAiming(false);toast('Reloading '+def.name);updateHUD();const gun=weaponModels[weaponMode];const start=performance.now(),duration=def.reload||900,baseY=gun?.position.y??-.38,baseZ=gun?.rotation.z??.12;function animateReload(){if(!reloading||!gun)return;const p=Math.min(1,(performance.now()-start)/duration);gun.rotation.z=baseZ+Math.sin(p*Math.PI)*1.25;gun.position.y=baseY-Math.sin(p*Math.PI)*.24;if(p<1)requestAnimationFrame(animateReload);}if(gun)requestAnimationFrame(animateReload);setTimeout(()=>{const load=Math.min(def.magazine-state.ammo,state.reserve);state.ammo+=load;state.reserve-=load;ammo=state.ammo;reserveAmmo=state.reserve;reloading=false;if(gun){gun.rotation.z=baseZ;gun.position.y=baseY;}saveArmory();updateHUD();toast(`${def.name} ready`);},duration);}
 function attack(type){const now=performance.now();if(equippedSlot!=='primary'||weaponMode!=='knife'||!started||paused||player.dead||player.attackUntil>now||now<player.attackCooldown)return;player.attackType=type==='slash'?'slash':'jab';player.attackUntil=now+(type==='jab'?280:260);player.attackCooldown=now+(type==='jab'?600:260);sound('swing');}
-Object.assign(weaponDefs,{switchblade:{name:'Switchblade',slot:'primary',price:180,damage:14,fireRate:120,range:2.9,description:'A lightning-fast blade that strikes twice per click.'},baseballbat:{name:'Baseball Bat',slot:'primary',price:320,damage:42,fireRate:480,range:4.8,description:'A broad sweeping swing that can hit several enemies.'},crowbar:{name:'Crowbar',slot:'primary',price:420,damage:86,fireRate:900,range:3.5,description:'Slow, heavy blunt damage for hard targets.'}});
+Object.assign(weaponDefs,{switchblade:{name:'Switchblade',slot:'primary',price:180,damage:6,fireRate:110,range:2.9,description:'A lightning-fast blade that strikes twice per click, with low damage per hit.'},baseballbat:{name:'Baseball Bat',slot:'primary',price:320,damage:42,fireRate:480,range:4.8,description:'A broad sweeping swing that can hit several enemies.'},crowbar:{name:'Crowbar',slot:'primary',price:420,damage:86,fireRate:900,range:3.5,description:'Slow, heavy blunt damage for hard targets.'}});
 function makeSwitchblade(){const g=new THREE.Group();const handle=new THREE.Mesh(new THREE.BoxGeometry(.11,.43,.1),new THREE.MeshStandardMaterial({color:0x202328,metalness:.3,roughness:.45}));handle.position.y=-.2;const bolster=new THREE.Mesh(new THREE.BoxGeometry(.17,.09,.12),new THREE.MeshStandardMaterial({color:0xc1a25d,metalness:.65}));bolster.position.y=.04;const blade=new THREE.Mesh(new THREE.BoxGeometry(.045,.78,.035),new THREE.MeshStandardMaterial({color:0xe1e8e8,metalness:.9,roughness:.16}));blade.position.set(.01,.47,0);blade.rotation.z=-.08;const tip=new THREE.Mesh(new THREE.ConeGeometry(.045,.13,5),blade.material);tip.position.set(.02,.9,0);tip.rotation.z=-.08;const button=new THREE.Mesh(new THREE.SphereGeometry(.035,6,4),new THREE.MeshStandardMaterial({color:0xa94232,metalness:.35}));button.position.set(.08,-.02,-.06);g.add(handle,bolster,blade,tip,button);g.position.set(.38,-.38,-.68);g.rotation.set(-.35,-.25,.18);g.visible=false;camera.add(g);return g;}
 function makeMeleeProp(kind){const g=new THREE.Group();if(kind==='baseballbat'){const handle=new THREE.Mesh(new THREE.CylinderGeometry(.075,.11,1.45,8),new THREE.MeshStandardMaterial({color:0x6f3d20,roughness:.85}));handle.rotation.z=-.18;handle.position.y=-.05;const cap=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.08,8),new THREE.MeshStandardMaterial({color:0x222426,metalness:.4}));cap.rotation.z=-.18;cap.position.y=.67;g.add(handle,cap);g.position.set(.38,-.42,-.72);g.rotation.set(-.35,-.25,.5);}else{const shaft=new THREE.Mesh(new THREE.BoxGeometry(.1,.95,.1),new THREE.MeshStandardMaterial({color:kind==='crowbar'?0x596169:0x34383b,metalness:.7,roughness:.4}));shaft.position.y=-.05;const hook=new THREE.Mesh(new THREE.TorusGeometry(.16,.045,6,10,Math.PI),shaft.material);hook.rotation.z=Math.PI/2;hook.position.set(0,.47,0);g.add(shaft,hook);g.position.set(.38,-.4,-.68);g.rotation.set(-.35,-.25,.18);}g.visible=false;camera.add(g);return g;}
 function makeBrassKnuckles(){const g=new THREE.Group();const brass=new THREE.MeshStandardMaterial({color:0xc08a32,metalness:.8,roughness:.24});const dark=new THREE.MeshStandardMaterial({color:0x272321,metalness:.35,roughness:.5});const palm=new THREE.Mesh(new THREE.BoxGeometry(.34,.22,.13),dark);palm.position.set(0,-.17,0);g.add(palm);for(let i=0;i<4;i++){const ring=new THREE.Mesh(new THREE.TorusGeometry(.065,.022,6,10),brass);ring.rotation.x=Math.PI/2;ring.position.set(-.12+i*.08,.02,-.005);g.add(ring);}const bar=new THREE.Mesh(new THREE.BoxGeometry(.34,.055,.08),brass);bar.position.set(0,-.045,0);g.add(bar);g.position.set(.38,-.4,-.7);g.rotation.set(-.35,-.25,.18);g.visible=false;camera.add(g);return g;}
@@ -280,7 +280,7 @@ function setMeleeVisibility(id){Object.values(meleeModels).forEach(model=>model.
 function equipWeapon(id){const def=weaponDefs[id];if(!def||(!ownedWeapons[id]&&id!=='knife')){toast('Item not owned');return;}if(def.slot==='utility'){equippedSlot='utility';weaponMode='knife';setMeleeVisibility('knife');medPackModel.visible=id==='medpack';Object.values(weaponModels).forEach(model=>model.visible=false);setAiming(false);updateHUD();return;}equippedSlot=def.slot;weaponMode=id;medPackModel.visible=false;if(def.slot==='primary'){setMeleeVisibility(id);Object.values(weaponModels).forEach(model=>model.visible=false);}else{setMeleeVisibility('knife');Object.values(weaponModels).forEach(model=>model.visible=false);if(weaponModels[id])weaponModels[id].visible=true;const state=ammoState[id]||(ammoState[id]={ammo:def.magazine,reserve:def.reserve});ammo=state.ammo;reserveAmmo=state.reserve;}updateHUD();saveArmory();}
 function attack(type){const now=performance.now();if(equippedSlot!=='primary'||!started||paused||player.dead||player.attackUntil>now||now<player.attackCooldown)return;const chosen=weaponMode==='knife'?(type==='slash'?'slash':'jab'):weaponMode==='baseballbat'||weaponMode==='switchblade'?'slash':'jab';player.attackType=chosen;const def=weaponDefs[weaponMode]||weaponDefs.knife;player.attackUntil=now+(weaponMode==='switchblade'?160:weaponMode==='baseballbat'?360:weaponMode==='crowbar'?520:280);player.attackCooldown=now+def.fireRate;sound('swing');}
 function hitScan(type){if(equippedSlot!=='primary'||!['knife','switchblade','baseballbat','crowbar'].includes(weaponMode))return baseShotgunHitScan(type);const origin=camera.getWorldPosition(new THREE.Vector3()),dir=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion),def=weaponDefs[weaponMode],range=def.range,candidates=[];for(const e of enemies){if(e.dead)continue;const to=e.group.position.clone().setY(1).sub(origin),dist=to.length();if(dist<=range&&dir.dot(to.normalize())>(weaponMode==='baseballbat'?.2:.5))candidates.push({e,dist});}candidates.sort((a,b)=>a.dist-b.dist);const hits=weaponMode==='baseballbat'?candidates:candidates.slice(0,1);for(const hit of hits){if(hit.e.friendly&&!hit.e.aggro){hit.e.friendly=false;hit.e.aggro=true;hit.e.type='rusher';hit.e.aiKind='flanker';hit.e.bodyMat.color.set(0xa94b36);toast('CIVILIAN AGGRO // WITNESS ATTACKED');}const strikes=weaponMode==='switchblade'?2:1;for(let i=0;i<strikes;i++){hit.e.health-=def.damage;}hit.e.hitUntil=performance.now()+260;bloodBurst(hit.e,false);sound('hit');if(hit.e.health<=0&&!hit.e.dead){hit.e.dead=true;if(activeMode==='hitman'){if(hit.e.isTarget){defeated=1;setTimeout(completeContract,500);}}else{defeated++;if(defeated>=targetCount)setTimeout(completeContract,500);}}}if(hits.length)updateHUD();}
-function animateMeleeWeapons(dt){if(!['knife','switchblade','baseballbat','crowbar'].includes(weaponMode))return;const model=meleeModels[weaponMode];if(!model)return;const now=performance.now();if(player.attackUntil>now){const duration=weaponMode==='switchblade'?160:weaponMode==='baseballbat'?360:weaponMode==='crowbar'?520:280;const p=1-(player.attackUntil-now)/duration;if(weaponMode==='baseballbat'){model.rotation.z=.5-Math.sin(p*Math.PI)*2.2;model.rotation.x=-.35-Math.sin(p*Math.PI)*.5;}else if(weaponMode==='crowbar'){model.position.z=-.68-Math.sin(p*Math.PI)*.55;model.rotation.x=-.35-Math.sin(p*Math.PI)*.8;}else if(weaponMode==='switchblade'){model.position.z=-.68-Math.sin(p*Math.PI)*.22;model.rotation.z=.18+Math.sin(p*Math.PI*2)*1.25;model.rotation.x=-.35-Math.sin(p*Math.PI)*.7;}}else{model.position.z=THREE.MathUtils.damp(model.position.z,-.68,16,dt);model.rotation.z=THREE.MathUtils.damp(model.rotation.z,weaponMode==='baseballbat'?.5:.18,16,dt);model.rotation.x=THREE.MathUtils.damp(model.rotation.x,-.35,16,dt);}}
+function animateMeleeWeapons(dt){if(!['knife','switchblade','baseballbat','crowbar'].includes(weaponMode))return;if(weaponMode==='switchblade')return;const model=meleeModels[weaponMode];if(!model)return;const now=performance.now();if(player.attackUntil>now){const duration=weaponMode==='baseballbat'?360:weaponMode==='crowbar'?520:280;const p=1-(player.attackUntil-now)/duration;if(weaponMode==='baseballbat'){model.rotation.z=.5-Math.sin(p*Math.PI)*2.2;model.rotation.x=-.35-Math.sin(p*Math.PI)*.5;}else if(weaponMode==='crowbar'){model.position.z=-.68-Math.sin(p*Math.PI)*.55;model.rotation.x=-.35-Math.sin(p*Math.PI)*.8;}}else{model.position.z=THREE.MathUtils.damp(model.position.z,-.68,16,dt);model.rotation.z=THREE.MathUtils.damp(model.rotation.z,weaponMode==='baseballbat'?.5:.18,16,dt);model.rotation.x=THREE.MathUtils.damp(model.rotation.x,-.35,16,dt);}}
 const modeAIWithMelee=updateModeAI;updateModeAI=function(dt){modeAIWithMelee(dt);repairEnemyLabels();animateMeleeWeapons(dt);};
 let brassCombo=0;
 Object.assign(weaponDefs,{brassknuckles:{name:'Brass Knuckles',slot:'primary',price:260,damage:30,fireRate:430,range:2.7,description:'Medium punch damage. Consecutive hits build attack speed until you take damage.'}});meleeModels.brassknuckles=makeBrassKnuckles();
@@ -294,7 +294,8 @@ let smgTriggerTimer=null;addEventListener('mousedown',e=>{if(e.button!==0||!star
 
 // Compatibility polish: keep every melee model in the melee slot and make utilities visible in first person.
 function makeUtilityProp(kind){const g=new THREE.Group();const colors={smoke:0x59666b,flashbang:0xd9d3ad,adrenaline:0x46b6a2};const body=new THREE.Mesh(new THREE.CylinderGeometry(.11,.14,.3,8),new THREE.MeshStandardMaterial({color:colors[kind],roughness:.6,metalness:.25}));body.rotation.z=Math.PI/2;const cap=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.045,8),new THREE.MeshStandardMaterial({color:0x25292b,metalness:.5}));cap.rotation.z=Math.PI/2;cap.position.x=-.17;g.add(body,cap);g.position.set(.38,-.4,-.68);g.rotation.set(-.2,-.2,.1);g.visible=false;camera.add(g);return g;}
-const utilityModels={medpack:medPackModel,smoke:makeUtilityProp('smoke'),flashbang:makeUtilityProp('flashbang'),adrenaline:makeUtilityProp('adrenaline')};
+function makeMolotovModel(){const g=new THREE.Group();const glass=new THREE.MeshStandardMaterial({color:0x5a261d,roughness:.35,metalness:.1});const bottle=new THREE.Mesh(new THREE.CylinderGeometry(.12,.16,.34,10),glass);const neck=new THREE.Mesh(new THREE.CylinderGeometry(.07,.08,.16,10),glass);neck.position.y=.23;const cork=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.07,8),new THREE.MeshStandardMaterial({color:0x7a4b2a,roughness:1}));cork.position.y=.345;const rag=new THREE.Mesh(new THREE.ConeGeometry(.075,.2,6),new THREE.MeshBasicMaterial({color:0xd8b879}));rag.position.y=.47;rag.rotation.z=.16;g.add(bottle,neck,cork,rag);g.position.set(.38,-.4,-.68);g.rotation.set(-.2,-.2,.1);g.visible=false;camera.add(g);return g;}
+const utilityModels={medpack:medPackModel,smoke:makeUtilityProp('smoke'),flashbang:makeUtilityProp('flashbang'),adrenaline:makeUtilityProp('adrenaline'),molotov:makeMolotovModel()};
 const equipWeaponVisualFix=equipWeapon;equipWeapon=function(id){const def=weaponDefs[id];if(!def||!ownedWeapons[id]){toast('Item not owned');return;}Object.values(weaponModels).forEach(model=>model.visible=false);Object.values(meleeModels).forEach(model=>model.visible=false);Object.values(utilityModels).forEach(model=>model.visible=false);setAiming(false);if(def.slot==='utility'){equippedSlot='utility';weaponMode='knife';if(utilityModels[id])utilityModels[id].visible=true;updateHUD();toast(`${def.name} ready`);return;}equippedSlot=def.slot;weaponMode=id;if(def.slot==='primary'){setMeleeVisibility(id);}else{const state=ammoState[id]||(ammoState[id]={ammo:def.magazine,reserve:def.reserve});ammo=state.ammo;reserveAmmo=state.reserve;if(weaponModels[id])weaponModels[id].visible=true;}updateHUD();saveArmory();toast(`${def.name} equipped`);};
 const useUtilityBase=useUtility;useUtility=function(){const id=loadout.utility;useUtilityBase();if((utilityUses[id]??0)<=0)return;const model=utilityModels[id];if(model){model.visible=false;setTimeout(()=>{if(started&&equippedSlot==='utility')model.visible=true;},420);}};
 
@@ -346,7 +347,7 @@ const rangeSteps=[
   ['SMG','SMG equipped. Hold LMB to spray. It has light damage but controls crowds with speed.','Try the SMG'],
   ['SHOTGUN','Shotgun equipped. LMB fires a visible spread of pellets; head pellets can score critical hits.','Try the shotgun'],
   ['REVOLVER','Revolver equipped. It fires slowly and hits harder than the rusty pistol, but ammo is limited.','Try the revolver'],
-  ['UTILITY BAY','Smoke breaks sightlines, flashbang blinds targets, adrenaline gives a dramatic speed boost, and med packs restore health. Press 3, then LMB.','Try the utilities'],
+  ['UTILITY BAY','Smoke breaks sightlines, flashbang blinds targets, adrenaline gives a dramatic speed boost, and first aid kits restore health. Press 3, then LMB.','Try the utilities'],
   ['READY FOR THE STREET','You have handled every weapon station. Press the button to leave the range and take a real contract.','Enter the streets']
 ];
 function showTutorialRangeStep(){const step=rangeSteps[tutorialIndex];const panel=document.querySelector('#tutorial-screen');document.querySelector('#tutorial-step').innerHTML=`<b>${step[0]}</b><p>${step[1]}</p>`;document.querySelector('#tutorial-next').textContent=step[2];panel.classList.remove('hidden');}
@@ -602,6 +603,7 @@ const weaponChallenges={
   crowbar:{stat:'meleeKills',goal:16,text:'Complete 16 eliminations with melee attacks.'},
   brassknuckles:{stat:'knuckleKills',goal:12,text:'Get 12 eliminations with brass knuckles.'},
   smoke:{stat:'contractsCompleted',goal:2,text:'Complete 2 contracts.'},
+  molotov:{stat:'contractsCompleted',goal:4,text:'Complete 4 contracts with utility available.'},
   adrenaline:{immediate:true},
   flashbang:{stat:'contractsCompleted',goal:2,text:'Complete 2 contracts.'}
 };
@@ -612,7 +614,7 @@ try{
   if(savedLedger?.ledgerStats)Object.keys(ledgerStats).forEach(key=>{ledgerStats[key]=Math.max(0,Number(savedLedger.ledgerStats[key])||0);});
   if(savedLedger?.ledgerChallenges)ledgerChallenges={...savedLedger.ledgerChallenges};
 }catch{}
-const traitPrice=10000;
+const traitPrice=17500;
 const traitDefs={
   longStride:{name:'Long Stride',description:'Move faster on foot, whether walking or sprinting.',effect:'Movement speed +15%.'},
   ironLungs:{name:'Iron Lungs',description:'Keep your sprint going longer before stamina runs dry.',effect:'Sprint stamina drain reduced.'},
@@ -632,6 +634,8 @@ function traitActive(id){return equippedTrait===id;}
 // a meaningful contract reward.
 const priceOverrides={medpack:1500,revolver:3000,smg:7000,tommygun:10500,shotgun:9000,sniper:15000,smoke:3000,adrenaline:4000,flashbang:3500,switchblade:5200,baseballbat:6500,crowbar:4500,brassknuckles:5800};
 Object.entries(priceOverrides).forEach(([id,price])=>{if(weaponDefs[id])weaponDefs[id].price=price;});
+Object.values(weaponDefs).forEach(def=>{if(def.price>0)def.price=Math.round(def.price*1.75);});
+['pistol','revolver','smg','tommygun','shotgun','sniper'].forEach(id=>{const def=weaponDefs[id];if(def){def.damage=Math.round(def.damage*.6);if(def.headDamage)def.headDamage=Math.round(def.headDamage*.6);}});
 function challengeProgress(id){const c=weaponChallenges[id];return c?.immediate?1:Math.min(c?.goal||1,ledgerStats[c?.stat]||0);}
 function challengeReady(id){const c=weaponChallenges[id];return Boolean(!c||c.immediate||ownedWeapons[id]||challengeProgress(id)>=c.goal||ledgerChallenges[id]);}
 function challengeLabel(id){const c=weaponChallenges[id];if(!c||c.immediate)return 'AVAILABLE NOW';const progress=challengeProgress(id);return `${c.text} ${progress}/${c.goal}`;}
@@ -801,7 +805,32 @@ useUtility=function(){
   if(id==='adrenaline'){player.stamina=100;adrenalineUntil=performance.now()+5000;}
   if(id==='flashbang'){const flash=document.querySelector('#utility-flash');if(flash){flash.classList.remove('utility-flash-active');void flash.offsetWidth;flash.classList.add('utility-flash-active');}}
   if(id==='smoke'){const cloud=new THREE.Mesh(new THREE.SphereGeometry(2.2,12,8),new THREE.MeshBasicMaterial({color:0x566064,transparent:true,opacity:.62,depthWrite:false}));cloud.position.copy(camera.position);cloud.position.y=.9;scene.add(cloud);utilityEffects.push({mesh:cloud,until:performance.now()+5000,smoke:true});}
+  if(id==='molotov')createMolotovFire();
   saveArmory();updateHUD();toast(`${weaponDefs[id]?.name||'Utility'} used`);
+};
+
+function createMolotovFire(){
+  const forward=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion);forward.y=0;forward.normalize();
+  const center=camera.position.clone().addScaledVector(forward,4.4);center.y=.04;
+  const group=new THREE.Group();group.position.copy(center);
+  const ground=new THREE.Mesh(new THREE.CylinderGeometry(2.25,2.45,.035,16),new THREE.MeshBasicMaterial({color:0xff6a1a,transparent:true,opacity:.68,depthWrite:false}));
+  group.add(ground);
+  for(let i=0;i<7;i++){const flame=new THREE.Mesh(new THREE.ConeGeometry(.22+Math.random()*.2,.8+Math.random()*.6,7),new THREE.MeshBasicMaterial({color:i%2?0xffb21c:0xff3b16,transparent:true,opacity:.88,depthWrite:false}));flame.position.set((Math.random()-.5)*2.5,.35+Math.random()*.25,(Math.random()-.5)*2.5);group.add(flame);}
+  const smoke=new THREE.Mesh(new THREE.SphereGeometry(1.35,10,8),new THREE.MeshBasicMaterial({color:0x252525,transparent:true,opacity:.38,depthWrite:false}));smoke.position.y=1.25;group.add(smoke);scene.add(group);
+  utilityEffects.push({mesh:group,until:performance.now()+5200,fire:true,nextDamage:0});
+  toast('MOLOTOV IMPACT // AREA BURNING');
+}
+function damageMolotovEnemy(enemy){
+  enemy.health-=9;enemy.hitUntil=performance.now()+220;enemy.hitWave=performance.now();bloodBurst(enemy,false);enemy.healthFill.scale.x=.9*Math.max(0,enemy.health/enemy.maxHealth);
+  if(enemy.health>0)return;
+  enemy.dead=true;
+  if(activeMode==='hitman'){if(!enemy.isTarget)failHitmanContract();else{defeated=1;setTimeout(()=>{if(started)completeContract();},250);}}
+  else{defeated++;toast('Target handled // FIRE');if(defeated>=targetCount)setTimeout(completeContract,250);}
+}
+const utilityEffectsWithFire=updateUtilityEffects;
+updateUtilityEffects=function(){
+  utilityEffectsWithFire();const now=performance.now();
+  for(const fx of utilityEffects){if(!fx.fire||now<fx.nextDamage)continue;fx.nextDamage=now+420;for(const enemy of enemies){if(enemy.dead)continue;const dx=enemy.group.position.x-fx.mesh.position.x,dz=enemy.group.position.z-fx.mesh.position.z;if(Math.hypot(dx,dz)<=2.6)damageMolotovEnemy(enemy);}}
 };
 
 update=function(dt){
@@ -812,7 +841,7 @@ update=function(dt){
   const sprint=(keys.ShiftLeft||keys.ShiftRight)&&move.lengthSq()>0&&player.stamina>0;const lowHealthBoost=traitActive('lastLegs')&&player.health<=35?1.18:1;const strideBoost=traitActive('longStride')?1.15:1;const speed=(sprint?10.5:7.2)*strideBoost*lowHealthBoost*(performance.now()<adrenalineUntil?1.75:1);
   const staminaDrain=traitActive('ironLungs')?-17:-28;player.stamina=THREE.MathUtils.clamp(player.stamina+(sprint?staminaDrain:18)*dt,0,100);player.velocity.x=THREE.MathUtils.damp(player.velocity.x,move.x*speed,20,dt);player.velocity.z=THREE.MathUtils.damp(player.velocity.z,move.z*speed,20,dt);player.velocity.y-=19*dt;
   const nx=camera.position.x+player.velocity.x*dt,nz=camera.position.z+player.velocity.z*dt;if(!blockedAt(nx,camera.position.z,.52))camera.position.x=nx;if(!blockedAt(camera.position.x,nz,.52))camera.position.z=nz;camera.position.y=Math.max(1.65,camera.position.y+player.velocity.y*dt);if(camera.position.y<=1.65){player.velocity.y=0;player.grounded=true;}
-  const now=performance.now();const model=currentFPModel();if(model){const active=player.attackUntil>now;const attackDuration=weaponMode==='switchblade'?140:weaponMode==='baseballbat'?360:weaponMode==='crowbar'?520:280;if(active){const p=Math.min(1,1-(player.attackUntil-now)/attackDuration),wave=Math.sin(p*Math.PI);if(weaponMode==='switchblade'){model.rotation.z=.18+Math.sin(p*Math.PI*2)*1.85;model.rotation.x=-.35-wave*.42;model.position.z=(model.userData.fpBase?.position.z??-.68)-wave*.16;}else{model.rotation.z=(player.attackType==='jab'?.18:.18+wave*1.35);model.rotation.x=-.35-wave*.7;model.position.z=(model.userData.fpBase?.position.z??-.68)-(player.attackType==='jab'?wave*.42:0);}}else if(player.attackUntil&& !player.attackResolved){player.attackResolved=true;try{hitScan(player.attackType==='slash'?'slash':'jab');}catch(error){console.error('Melee hit scan recovered:',error);}}
+  const now=performance.now();const model=currentFPModel();if(model){const active=player.attackUntil>now;const attackDuration=weaponMode==='switchblade'?140:weaponMode==='baseballbat'?360:weaponMode==='crowbar'?520:280;if(active){const p=Math.min(1,1-(player.attackUntil-now)/attackDuration),wave=Math.sin(p*Math.PI);if(weaponMode==='switchblade'){model.rotation.z=.18+Math.sin(p*Math.PI*2)*.72;model.rotation.x=-.35-wave*.18;model.position.z=(model.userData.fpBase?.position.z??-.68)-wave*.08;}else{model.rotation.z=(player.attackType==='jab'?.18:.18+wave*1.35);model.rotation.x=-.35-wave*.7;model.position.z=(model.userData.fpBase?.position.z??-.68)-(player.attackType==='jab'?wave*.42:0);}}else if(player.attackUntil&& !player.attackResolved){player.attackResolved=true;try{hitScan(player.attackType==='slash'?'slash':'jab');}catch(error){console.error('Melee hit scan recovered:',error);}}
   }
   updateHUD();
 };
@@ -834,9 +863,14 @@ completeContract=function(){
   const reward=modeDefs.survival.reward+modeWave*20+targetCount*8;
   money+=reward;ledgerStats.contractsCompleted++;ledgerStats.wavesCompleted++;announceCompletedChallenges();saveLedger();
   const clearedWave=modeWave,banner=document.querySelector('#wave-clear-banner'),copy=document.querySelector('#wave-clear-copy');
-  if(banner){if(copy)copy.textContent=`WAVE ${clearedWave} // +$${reward} // NEXT WAVE LOADING`;banner.classList.remove('hidden','show');void banner.offsetWidth;banner.classList.add('show');setTimeout(()=>banner.classList.add('hidden'),1400);}
+  if(banner){if(copy)copy.textContent=`WAVE ${clearedWave} // +$${reward} // RESPAWNING AT THE SAFEHOUSE`;banner.classList.remove('hidden','show');void banner.offsetWidth;banner.classList.add('show');setTimeout(()=>banner.classList.add('hidden'),1800);}
   toast(`WAVE ${clearedWave} CLEARED // +$${reward}`);
-  modeWave++;modeCompleteLock=false;beginContract();
+  const savedRound={health:player.health,stamina:player.stamina,ammoState:JSON.parse(JSON.stringify(ammoState)),utilityUses:{...utilityUses},equippedSlot,weaponMode};
+  modeWave++;camera.position.set(0,1.65,8);player.velocity.set(0,0,0);player.grounded=true;modeCompleteLock=false;beginContract();
+  player.health=savedRound.health;player.stamina=savedRound.stamina;ammoState=savedRound.ammoState;utilityUses=savedRound.utilityUses;
+  const heldId=savedRound.equippedSlot==='utility'?loadout.utility:savedRound.weaponMode;
+  if(heldId&&weaponDefs[heldId]&&ownedWeapons[heldId])equipWeapon(heldId);
+  updateHUD();saveLedger();
 };
 
 addEventListener('mousedown',e=>{
@@ -945,6 +979,11 @@ function finishAlleyFacades(){
 }
 finishAlleyFacades();
 
+// Darker late-night atmosphere: keep warm storefronts and HUD contrast so the
+// alley feels criminal and moody without hiding enemies or pickups.
+scene.background.set(0x171b20);scene.fog.color.set(0x171b20);renderer.setClearColor(0x171b20,1);renderer.toneMappingExposure=.88;
+scene.traverse(object=>{if(object.isAmbientLight)object.intensity=.95;});
+
 // Make number keys authoritative after all legacy key handlers have run.
 addEventListener('keydown',e=>{
   if(e.code==='Digit1'){equipWeapon(loadout.primary||'knife');}
@@ -986,7 +1025,7 @@ updateModeAI=function(dt){
 
 // Final shop controller. Keep the shop list explicit and bind one reliable
 // click path so legacy menu handlers cannot double-charge or leave stale cards.
-const shopWeaponIds=['knife','pistol','revolver','smg','tommygun','shotgun','sniper','switchblade','baseballbat','crowbar','brassknuckles','medpack','smoke','adrenaline','flashbang'];
+const shopWeaponIds=['knife','pistol','revolver','smg','tommygun','shotgun','sniper','switchblade','baseballbat','crowbar','brassknuckles','medpack','smoke','molotov','adrenaline','flashbang'];
 renderShop=function(){
   const content=document.querySelector('#shop-content');
   if(!content)return;
@@ -1028,7 +1067,8 @@ function hardShopCard(id){
   if(!w)return '';
   const owned=Boolean(ownedWeapons[id]),ready=challengeReady(id),status=owned?'OWNED':ready?'AVAILABLE':'LOCKED';
   const button=owned?'OWNED':ready?'BUY':'VIEW CHALLENGE';
-  return `<article class="weapon-card ${owned?'equipped':''}"><div class="slot-label">${w.slot==='primary'?'MELEE':String(w.slot).toUpperCase()}</div><h3>${w.name}</h3><div class="weapon-meta">${w.slot==='utility'?`USES ${w.uses||1}`:`DAMAGE ${w.damage||0}${w.headDamage?` / HEAD ${w.headDamage}`:''}${w.magazine?`<br>MAG ${w.magazine} / RANGE ${w.range}`:''}`}</div><div class="weapon-price">${owned?'OWNED':`$${Number(w.price)||0}`}</div><div class="weapon-desc">${w.description||''}</div><div class="challenge-status">${status}</div><button type="button" data-shop-buy="${id}">${button}</button></article>`;
+  const challengeInfo=ready||owned?'AVAILABLE TO PURCHASE':challengeLabel(id);
+  return `<article class="weapon-card ${owned?'equipped':''}"><div class="slot-label">${w.slot==='primary'?'MELEE':String(w.slot).toUpperCase()}</div><h3>${w.name}</h3><div class="weapon-meta">${w.slot==='utility'?`USES ${w.uses||1}`:`DAMAGE ${w.damage||0}${w.headDamage?` / HEAD ${w.headDamage}`:''}${w.magazine?`<br>MAG ${w.magazine} / RANGE ${w.range}`:''}`}</div><div class="weapon-price">${owned?'OWNED':`$${Number(w.price)||0}`}</div><div class="weapon-desc">${w.description||''}</div><div class="challenge-status">${status}</div><div class="challenge-progress">${challengeInfo}</div><button type="button" data-shop-buy="${id}">${button}</button></article>`;
 }
 function hardRenderShop(){
   const content=document.querySelector('#shop-content');
@@ -1046,7 +1086,7 @@ function hardRenderShop(){
     const id=button.dataset.shopBuy,w=weaponDefs[id];
     if(!w){toast('SHOP ITEM ERROR');return;}
     if(ownedWeapons[id]){toast(`${w.name} ALREADY OWNED`);return;}
-    if(!challengeReady(id)){toast(`LOCKED // ${challengeLabel(id)}`);return;}
+    if(!challengeReady(id)){button.textContent='CHALLENGE SHOWN';button.closest('.weapon-card')?.classList.add('challenge-open');toast(`CHALLENGE // ${challengeLabel(id)}`);return;}
     const price=Math.max(0,Number(w.price)||0),cash=Math.max(0,Number(money)||0);
     if(cash<price){toast(`NEED $${price-cash} MORE`);return;}
     money=cash-price;ownedWeapons[id]=true;
@@ -1061,9 +1101,9 @@ function renderTraits(){
   if(!content)return;
   const cards=Object.entries(traitDefs).map(([id,t])=>{
     const owned=ownedTraits.includes(id),equipped=equippedTrait===id;
-    return `<article class="trait-card ${equipped?'equipped':''}"><div class="slot-label">CHARACTER TRAIT</div><h3>${t.name}</h3><p>${t.description}</p><div class="trait-effect">${t.effect}</div><div class="weapon-price">${owned?'OWNED':'$'+traitPrice.toLocaleString()}</div><div class="trait-status">${equipped?'EQUIPPED':owned?'READY TO EQUIP':'NOT OWNED'}</div>${owned?`<button type="button" data-trait-equip="${id}">${equipped?'EQUIPPED':'EQUIP'}</button>`:`<button type="button" data-trait-buy="${id}">PURCHASE // $${traitPrice.toLocaleString()}</button>`}</article>`;
+    return `<article class="trait-card ${equipped?'equipped':''}"><div class="slot-label">SKILL</div><h3>${t.name}</h3><p>${t.description}</p><div class="trait-effect">${t.effect}</div><div class="weapon-price">${owned?'OWNED':'$'+traitPrice.toLocaleString()}</div><div class="trait-status">${equipped?'EQUIPPED':owned?'READY TO EQUIP':'NOT OWNED'}</div>${owned?`<button type="button" data-trait-equip="${id}">${equipped?'EQUIPPED':'EQUIP'}</button>`:`<button type="button" data-trait-buy="${id}">PURCHASE // $${traitPrice.toLocaleString()}</button>`}</article>`;
   }).join('');
-  content.innerHTML=`<div class="money-display">CHARACTER TRAITS <b>AVAILABLE CASH $${Math.max(0,Number(money)||0).toLocaleString()}</b></div><p class="fine-print">Buy traits permanently. Only one can be equipped at a time.</p><div class="trait-grid">${cards}</div>`;
+  content.innerHTML=`<div class="money-display">SKILLS <b>AVAILABLE CASH $${Math.max(0,Number(money)||0).toLocaleString()}</b></div><p class="fine-print">Buy skills permanently. Only one can be equipped at a time.</p><div class="trait-grid">${cards}</div>`;
   content.querySelectorAll('[data-trait-buy]').forEach(button=>button.onclick=()=>{
     const id=button.dataset.traitBuy,t=traitDefs[id];
     if(!t||ownedTraits.includes(id))return;
@@ -1082,7 +1122,7 @@ renderMenu=function(name){
     try{normalizeArmoryState();}catch(error){console.error('Trait menu normalize recovered:',error);}
     document.querySelectorAll('.menu-content').forEach(el=>el.classList.add('hidden'));
     document.querySelector('#traits-content')?.classList.remove('hidden');
-    document.querySelector('#menu-panel-title').textContent='Character Traits';
+    document.querySelector('#menu-panel-title').textContent='Skills';
     document.querySelector('#menu-panel').classList.remove('hidden');
     document.querySelector('#start-screen').classList.add('menu-dim');
     renderTraits();
@@ -1121,4 +1161,53 @@ const traitTakeDamage=takeDamage;
 takeDamage=function(amount){
   if(traitActive('lastLegs')&&player.health<=35)amount*=.7;
   traitTakeDamage(amount);
+};
+
+// Hitman contracts are unforgiving: every person is hostile, but only the
+// marked target may be killed. The target keeps the same silhouette as the
+// crowd and is identified by a small gold marker and a tougher health bar.
+function failHitmanContract(){
+  if(activeMode!=='hitman'||!started||modeCompleteLock)return;
+  modeCompleteLock=true;player.dead=true;started=false;document.exitPointerLock?.();
+  document.querySelector('#hud')?.classList.add('hidden');
+  const death=document.querySelector('#death-screen');if(death)death.classList.remove('hidden');
+  const copy=death?.querySelector('.lede');if(copy)copy.textContent='Wrong target. The contract is burned and the crew is coming for you.';
+  toast('WRONG TARGET // CONTRACT FAILED');
+}
+const hitmanBeginContract=beginContract;
+beginContract=function(){
+  hitmanBeginContract();
+  if(activeMode!=='hitman'){
+    if(activeMode==='timed')toast(`TIME BOMB ARMED // ${Math.ceil(modeTimer)} SECONDS`);
+    return;
+  }
+  const target=enemies.find(enemy=>enemy.isTarget);
+  for(const enemy of enemies){
+    enemy.friendly=false;enemy.aggro=true;
+    enemy.bodyMat.color.set(0x46383a);enemy.body.material=enemy.bodyMat;enemy.arm1.material=enemy.bodyMat;enemy.arm2.material=enemy.bodyMat;
+    enemy.hat?.forEach(part=>part.material.color.set(0x292326));
+  }
+  if(target){
+    target.health*=2.5;target.maxHealth=target.health;target.healthFill.material.color.set(0xffc83d);target.healthFill.scale.x=1.35;
+    const marker=new THREE.Mesh(new THREE.OctahedronGeometry(.105,0),new THREE.MeshBasicMaterial({color:0xffc83d,depthTest:false,depthWrite:false}));marker.position.y=2.18;marker.renderOrder=30;target.group.add(marker);target.targetMarker=marker;
+    toast('HITMAN // ALL CONTACTS HOSTILE // FIND THE GOLD MARKER');
+  }
+};
+const hitmanHitScan=hitScan;
+hitScan=function(type){
+  if(activeMode==='hitman'&&!started)return;
+  const deadBefore=new Set(enemies.filter(enemy=>enemy.dead));
+  hitmanHitScan(type);
+  if(activeMode!=='hitman')return;
+  const wrong=enemies.find(enemy=>enemy.dead&&!deadBefore.has(enemy)&&!enemy.isTarget);
+  if(wrong)failHitmanContract();
+};
+const hitmanSniperScan=sniperPenetrationScan;
+sniperPenetrationScan=function(){
+  if(activeMode==='hitman'&&!started)return;
+  const deadBefore=new Set(enemies.filter(enemy=>enemy.dead));
+  hitmanSniperScan();
+  if(activeMode!=='hitman')return;
+  const wrong=enemies.find(enemy=>enemy.dead&&!deadBefore.has(enemy)&&!enemy.isTarget);
+  if(wrong)failHitmanContract();
 };

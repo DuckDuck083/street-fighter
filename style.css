@@ -6,7 +6,7 @@ html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background:
 body { user-select: none; }
 #game-shell, #game-canvas { width: 100%; height: 100%; display: block; }
 #game-shell { position: relative; isolation: isolate; }
-#game-canvas { position: absolute; inset: 0; cursor: crosshair; background: radial-gradient(circle at 50% 35%, #2a3c40 0%, #172327 58%, #0d1518 100%); }
+#game-canvas { position: absolute; inset: 0; cursor: crosshair; background: radial-gradient(circle at 50% 35%, #20292d 0%, #11171b 58%, #070a0c 100%); }
 .screen-card { position: absolute; z-index: 5; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, calc(100vw - 32px)); padding: 38px 42px; background: linear-gradient(145deg, rgba(20,25,26,.97), rgba(11,14,15,.95)); border: 1px solid rgba(255,255,255,.16); box-shadow: 0 20px 80px rgba(0,0,0,.55), inset 0 1px rgba(255,255,255,.06); }
 .screen-card:before { content: ''; position: absolute; left: -1px; top: 26px; width: 3px; height: 84px; background: var(--red); }
 .eyebrow, .panel-label, .chip-label { color: var(--gold); letter-spacing: .17em; font-size: 11px; font-weight: 500; }
@@ -88,7 +88,7 @@ h2 { font-size: 60px; }
 #iron-sights i { margin-left:-58px; } #iron-sights em { margin-left:58px; }
 #iron-sights b { width:11px; height:11px; border-radius:50%; background:#d8bd63; box-shadow:0 0 0 3px rgba(0,0,0,.7); z-index:2; }
 #interaction-hint { position: absolute; left: 50%; bottom: 32px; transform: translateX(-50%); font-size: 10px; color: rgba(255,255,255,.55); letter-spacing: .1em; text-transform: uppercase; }
-#toast { position: absolute; left: 50%; top: 66%; transform: translateX(-50%); font-family: 'Barlow Condensed'; text-transform: uppercase; font-size: 27px; letter-spacing: .1em; color: var(--gold); opacity: 0; transition: opacity .2s; text-shadow: 0 2px 12px #000; }
+#toast { position: absolute; left: 50%; top: 66%; transform: translateX(-50%); padding:10px 16px; background:rgba(7,9,10,.92); border:1px solid rgba(226,177,92,.6); box-shadow:0 8px 24px rgba(0,0,0,.45); font-family: 'Barlow Condensed'; text-transform: uppercase; font-size: 18px; letter-spacing: .1em; color: var(--gold); opacity: 0; transition: opacity .2s; text-shadow: 0 2px 12px #000; white-space:nowrap; }
 #toast.show { opacity: 1; }
 #resource-hud { position: absolute; right: 24px; bottom: 112px; display: flex; align-items: end; gap: 14px; z-index: 12; }
 .resource-block, .ammo-block { background: rgba(8,11,12,.94); border: 2px solid rgba(255,255,255,.22); padding: 15px 17px; min-width: 190px; box-shadow: 0 5px 20px rgba(0,0,0,.35); }
@@ -109,8 +109,8 @@ h2 { font-size: 60px; }
 .wave-panel { position:absolute; top:76px; right:27px; width:275px; padding:15px 17px; background:var(--panel); border:1px solid rgba(255,255,255,.14); border-right:3px solid var(--gold); box-shadow:0 10px 30px rgba(0,0,0,.22); }
 .wave-panel #wave-title { margin:7px 0; color:var(--ink); font:26px 'Barlow Condensed'; text-transform:uppercase; }
 .wave-panel #wave-upcoming,.wave-panel #wave-remaining { color:#aeb6b3; font-size:10px; line-height:1.55; text-transform:uppercase; }
-.wave-clear-banner { position:absolute; left:50%; top:30%; transform:translate(-50%,-50%); z-index:28; min-width:min(520px,80vw); padding:22px 34px; text-align:center; background:rgba(8,11,12,.96); border:2px solid var(--gold); box-shadow:0 0 34px rgba(226,177,92,.4),0 16px 50px rgba(0,0,0,.65); pointer-events:none; }
-.wave-clear-banner b { display:block; color:var(--gold); font:700 42px 'Barlow Condensed'; letter-spacing:.14em; }
+.wave-clear-banner { position:absolute; left:50%; top:34%; transform:translate(-50%,-50%); z-index:28; min-width:min(700px,86vw); padding:34px 48px; text-align:center; background:rgba(5,7,8,.97); border:3px solid var(--gold); box-shadow:0 0 48px rgba(226,177,92,.5),0 18px 70px rgba(0,0,0,.82); pointer-events:none; }
+.wave-clear-banner b { display:block; color:var(--gold); font:700 clamp(46px,7vw,76px) 'Barlow Condensed'; letter-spacing:.14em; text-shadow:0 0 18px rgba(226,177,92,.35); }
 .wave-clear-banner span { display:block; margin-top:7px; color:#fff; font-size:13px; letter-spacing:.12em; }
 .wave-clear-banner.show { animation:waveClearPop 1.35s ease-out both; }
 @keyframes waveClearPop { 0%{opacity:0;transform:translate(-50%,-40%) scale(.82)} 16%,72%{opacity:1;transform:translate(-50%,-50%) scale(1)} 100%{opacity:0;transform:translate(-50%,-62%) scale(1.04)} }
