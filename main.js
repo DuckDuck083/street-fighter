@@ -937,6 +937,7 @@ beginContract=function(){
   ownedWeapons.medpack=true;
   if(!weaponDefs[loadout.utility]||weaponDefs[loadout.utility].slot!=='utility')loadout.utility='medpack';
   if(!Number.isFinite(utilityUses.medpack)||utilityUses.medpack<1)utilityUses.medpack=2;
+  equippedSlot='utility';
   ensureStarterUtility();
   updateHUD();
   saveArmory();
@@ -981,3 +982,16 @@ renderShop=function(){
     };
   });
 };
+
+function normalizeArmoryState(){
+  ownedWeapons.knife=true;ownedWeapons.pistol=true;ownedWeapons.medpack=true;
+  if(!weaponDefs[loadout.primary]||weaponDefs[loadout.primary].slot!=='primary'||!ownedWeapons[loadout.primary])loadout.primary='knife';
+  if(!weaponDefs[loadout.secondary]||weaponDefs[loadout.secondary].slot!=='secondary'||!ownedWeapons[loadout.secondary])loadout.secondary='pistol';
+  if(!weaponDefs[loadout.utility]||weaponDefs[loadout.utility].slot!=='utility'||!ownedWeapons[loadout.utility])loadout.utility='medpack';
+  if(!Number.isFinite(utilityUses.medpack)||utilityUses.medpack<1)utilityUses.medpack=2;
+  saveLedger();
+}
+const reliableRenderShop=renderShop;
+renderShop=function(){normalizeArmoryState();reliableRenderShop();};
+const reliableRenderMenu=renderMenu;
+renderMenu=function(name){normalizeArmoryState();reliableRenderMenu(name);};
