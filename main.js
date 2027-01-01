@@ -137,11 +137,10 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.
 
 // V0.3 / V0.4 compatibility layer: keeps the existing armory and combat code,
 // while adding a mode-aware contract director and a richer enemy roster.
-let activeMode='elimination', modeWave=1, modeTimer=0, tutorialIndex=0, modeCompleteLock=false;
+let activeMode='survival', modeWave=1, modeTimer=0, tutorialIndex=0, modeCompleteLock=false;
 const modeDefs={
   survival:{name:'Survival',description:'Fight escalating waves and learn the enemy roster.',reward:180},
   hitman:{name:'Hitman',description:'Locate the marked target and eliminate them before the backup closes in.',reward:260},
-  elimination:{name:'Elimination',description:'Clear a specified number of hostiles from the neighborhood.',reward:150},
   timed:{name:'Timed Contracts',description:'Clear the alley before the clock runs out.',reward:240},
   boss:{name:'Boss Contracts',description:'Break through the crew and put the rival crime boss down.',reward:420}
 };
@@ -194,7 +193,7 @@ function beginContract(){const level=contractIndex+1;const count=modeObjective()
 function startGame(){started=true;paused=false;player.dead=false;camera.position.set(0,1.65,8);player.yaw=0;player.pitch=0;camera.rotation.set(0,0,0);document.querySelector('#start-screen').classList.add('hidden');document.querySelector('#menu-panel').classList.add('hidden');document.querySelector('#complete-screen').classList.add('hidden');document.querySelector('#pause-screen').classList.add('hidden');document.querySelector('#death-screen').classList.add('hidden');document.querySelector('#tutorial-screen').classList.add('hidden');document.querySelector('#hud').classList.remove('hidden');beginContract();lockGame();}
 function completeContract(){if(!started||modeCompleteLock)return;modeCompleteLock=true;const reward=modeDefs[activeMode].reward+(activeMode==='survival'?modeWave*45:targetCount*18);money+=reward;saveArmory();updateHUD();toast(`CONTRACT PAID // +$${reward}`);document.exitPointerLock?.();document.querySelector('#complete-screen').classList.remove('hidden');document.querySelector('#hud').classList.add('hidden');document.querySelector('#completion-copy').textContent=`${modeDefs[activeMode].name} complete. $${reward} added to the family account.`;document.querySelector('#next-button').textContent=activeMode==='survival'?'Start next wave':'Start another contract';started=false;}
 function startTutorial(){tutorialIndex=0;document.querySelector('#start-screen').classList.add('hidden');document.querySelector('#menu-panel').classList.add('hidden');document.querySelector('#tutorial-screen').classList.remove('hidden');document.querySelector('#tutorial-step').innerHTML=`<b>${tutorialLessons[0][0]}</b><p>${tutorialLessons[0][1]}</p>`;}
-function advanceTutorial(){tutorialIndex++;if(tutorialIndex>=tutorialLessons.length){document.querySelector('#tutorial-screen').classList.add('hidden');activeMode='elimination';startGame();return;}document.querySelector('#tutorial-step').innerHTML=`<b>${tutorialLessons[tutorialIndex][0]}</b><p>${tutorialLessons[tutorialIndex][1]}</p>`;document.querySelector('#tutorial-next').textContent=tutorialIndex===tutorialLessons.length-1?'Start the streets':'Next lesson';}
+function advanceTutorial(){tutorialIndex++;if(tutorialIndex>=tutorialLessons.length){document.querySelector('#tutorial-screen').classList.add('hidden');activeMode='survival';startGame();return;}document.querySelector('#tutorial-step').innerHTML=`<b>${tutorialLessons[tutorialIndex][0]}</b><p>${tutorialLessons[tutorialIndex][1]}</p>`;document.querySelector('#tutorial-next').textContent=tutorialIndex===tutorialLessons.length-1?'Start the streets':'Next lesson';}
 function steerEnemyAroundObstacle(e,to,dt){const desired=to.clone().setY(0).normalize();const ahead=e.group.position.clone().addScaledVector(desired,.22);if(!blockedAt(ahead.x,ahead.z,.42))return;const side=new THREE.Vector3(-desired.z,0,desired.x).multiplyScalar(e.dodgeDir);const options=[side,side.clone().negate(),desired.clone().negate()];for(const option of options){const step=e.group.position.clone().addScaledVector(option,.35);if(!blockedAt(step.x,step.z,.42)){e.group.position.x=step.x;e.group.position.z=step.z;return;}}}
 function enemyFireFeedback(e,willHit){const start=e.group.localToWorld(new THREE.Vector3(.5,.72,-.52));const target=camera.position.clone();target.y-=.12;const travel=target.clone().sub(start);const distance=travel.length();const velocity=travel.normalize().multiplyScalar(34);const tracerGeo=new THREE.BufferGeometry().setFromPoints([start,target]);const tracer=new THREE.Line(tracerGeo,new THREE.LineBasicMaterial({color:0xffc857,transparent:true,opacity:.95}));scene.add(tracer);setTimeout(()=>{scene.remove(tracer);tracerGeo.dispose();tracer.material.dispose();},150);const bullet=new THREE.Mesh(new THREE.SphereGeometry(.055,6,4),new THREE.MeshBasicMaterial({color:0xffe09a}));bullet.position.copy(start);scene.add(bullet);const flash=new THREE.Mesh(new THREE.SphereGeometry(.13,6,4),new THREE.MeshBasicMaterial({color:0xffb52e,transparent:true,opacity:.9}));flash.position.copy(start);scene.add(flash);setTimeout(()=>{scene.remove(flash);flash.geometry.dispose();flash.material.dispose();},90);enemyProjectiles.push({mesh:bullet,velocity,life:distance/34,damage:willHit?e.spec.damage*.3:0});}
 function updateEnemyProjectiles(dt){for(let i=enemyProjectiles.length-1;i>=0;i--){const p=enemyProjectiles[i];p.mesh.position.addScaledVector(p.velocity,dt);p.life-=dt;if(p.life<=0){if(p.damage)takeDamage(p.damage);scene.remove(p.mesh);p.mesh.geometry.dispose();p.mesh.material.dispose();enemyProjectiles.splice(i,1);}}}
@@ -995,3 +994,44 @@ const reliableRenderShop=renderShop;
 renderShop=function(){normalizeArmoryState();reliableRenderShop();};
 const reliableRenderMenu=renderMenu;
 renderMenu=function(name){normalizeArmoryState();reliableRenderMenu(name);};
+
+// Last-resort shop renderer: it does not depend on the layered legacy card
+// renderer, so one malformed saved item cannot turn the whole shop panel black.
+function hardShopCard(id){
+  const w=weaponDefs[id];
+  if(!w)return '';
+  const owned=Boolean(ownedWeapons[id]),ready=challengeReady(id),status=owned?'OWNED':ready?'AVAILABLE':'LOCKED';
+  const button=owned?'OWNED':ready?'BUY':'VIEW CHALLENGE';
+  return `<article class="weapon-card ${owned?'equipped':''}"><div class="slot-label">${w.slot==='primary'?'MELEE':String(w.slot).toUpperCase()}</div><h3>${w.name}</h3><div class="weapon-meta">${w.slot==='utility'?`USES ${w.uses||1}`:`DAMAGE ${w.damage||0}${w.headDamage?` / HEAD ${w.headDamage}`:''}${w.magazine?`<br>MAG ${w.magazine} / RANGE ${w.range}`:''}`}</div><div class="weapon-price">${owned?'OWNED':`$${Number(w.price)||0}`}</div><div class="weapon-desc">${w.description||''}</div><div class="challenge-status">${status}</div><button type="button" data-shop-buy="${id}">${button}</button></article>`;
+}
+function hardRenderShop(){
+  const content=document.querySelector('#shop-content');
+  if(!content)return;
+  const ids=shopWeaponIds.filter(id=>weaponDefs[id]);
+  try{content.innerHTML=`<div class="money-display">AVAILABLE CASH <b>$${Math.max(0,Number(money)||0)}</b></div><div class="armory-grid">${ids.map(hardShopCard).join('')}</div>`;}
+  catch(error){console.error('Shop render recovered:',error);content.innerHTML='<div class="money-display">SHOP TEMPORARILY UNAVAILABLE</div><p class="fine-print">Refresh the page to reload the armory.</p>';return;}
+  content.querySelectorAll('[data-shop-buy]').forEach(button=>button.onclick=()=>{
+    const id=button.dataset.shopBuy,w=weaponDefs[id];
+    if(!w){toast('SHOP ITEM ERROR');return;}
+    if(ownedWeapons[id]){toast(`${w.name} ALREADY OWNED`);return;}
+    if(!challengeReady(id)){toast(`LOCKED // ${challengeLabel(id)}`);return;}
+    const price=Math.max(0,Number(w.price)||0),cash=Math.max(0,Number(money)||0);
+    if(cash<price){toast(`NEED $${price-cash} MORE`);return;}
+    money=cash-price;ownedWeapons[id]=true;
+    if(w.slot==='utility')utilityUses[id]=Number(w.uses)||1;
+    if(w.magazine)ammoState[id]={ammo:w.magazine,reserve:w.reserve||0};
+    saveLedger();updateHUD();toast(`${w.name} PURCHASED`);hardRenderShop();
+  });
+}
+renderShop=hardRenderShop;
+const menuWithShopFallback=renderMenu;
+renderMenu=function(name){
+  if(name!=='shop'){menuWithShopFallback(name);return;}
+  try{normalizeArmoryState();}catch(error){console.error('Armory normalize recovered:',error);}
+  document.querySelectorAll('.menu-content').forEach(el=>el.classList.add('hidden'));
+  document.querySelector('#shop-content').classList.remove('hidden');
+  document.querySelector('#menu-panel-title').textContent='Shop';
+  document.querySelector('#menu-panel').classList.remove('hidden');
+  document.querySelector('#start-screen').classList.add('menu-dim');
+  hardRenderShop();
+};
