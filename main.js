@@ -58,13 +58,10 @@ function buildMap() {
   for (let z = 20; z > -46; z -= 9) { box(.25, 3.6, .25, mats.trim, -12.25, 1.8, z); box(.25, 3.6, .25, mats.trim, 12.25, 1.8, z); }
   const lamp = new THREE.PointLight(0xe8aa62, 11, 11, 2); lamp.position.set(-6.8, 5.6, 4); scene.add(lamp); box(.15, 2.5, .15, mats.trim, -6.8, 4, 4); box(1.1,.12,.12,mats.trim,-7.3,5.5,4);
   const lamp2 = new THREE.PointLight(0x6f9eae, 8, 12, 2); lamp2.position.set(6.8, 4.7, -15); scene.add(lamp2); box(.15, 2.5, .15, mats.trim, 6.8, 3.4, -15);
-  for (let i=0;i<7;i++) { const z = 12 - i*6; box(1.2,.12,1.2,mats.trim,-4.5,.06,z); box(1.2,.12,1.2,mats.trim,4.5,.06,z-2.3); }
+  // The combat floor stays clear; no cover blocks or clutter obstacles.
   const hemi = new THREE.HemisphereLight(0x6a7b82, 0x101010, 1.1); scene.add(hemi); const moon = new THREE.DirectionalLight(0x9eb8c5, 1.2); moon.position.set(-8,14,7); moon.castShadow=true; scene.add(moon);
   obstacles.push({x:-24,z:-12,w:1.2,d:75},{x:24,z:-12,w:1.2,d:75});
-  [[-3,-8],[3,-17],[-3,-27],[3,-37]].forEach(([x,z])=>{box(2.4,1.2,2.2,mats.trim,x,.6,z);obstacles.push({x,z,w:2.4,d:2.2});});
-  const alleyProps=[[-7,2,2.2,1.2], [7,-8,2.6,1.5], [-7,-22,2.2,1.2], [7,-35,2.8,1.5]];
-  alleyProps.forEach(([x,z,w,d])=>{box(w,1.7,d,mats.wall,x,.85,z);box(w+.16,.12,d+.16,mats.trim,x,1.72,z);obstacles.push({x,z,w,d});});
-  [[-9,-3],[9,-14],[-9,-31],[9,-45]].forEach(([x,z])=>{const can=new THREE.Mesh(new THREE.CylinderGeometry(.38,.42,1.05,10),new THREE.MeshStandardMaterial({color:0x263338,roughness:1}));can.position.set(x,.53,z);can.castShadow=true;scene.add(can);const lid=new THREE.Mesh(new THREE.CylinderGeometry(.44,.44,.07,10),mats.trim);lid.position.set(x,1.08,z);scene.add(lid);obstacles.push({x,z,w:.9,d:.9});});
+  // Trash cans, alley cover, and decorative blockers are intentionally removed.
   [[-7,-12],[7,-30],[-6,-43],[6,8]].forEach(([x,z])=>{const pack=box(.35,.18,.25,new THREE.MeshStandardMaterial({color:0xd09b42,emissive:0x3d2608}),x,.18,z);pack.userData.collected=false;const beacon=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,1.25,6),new THREE.MeshBasicMaterial({color:0xffc84d,transparent:true,opacity:.72}));beacon.position.set(x,.78,z);scene.add(beacon);const labelCanvas=document.createElement('canvas');labelCanvas.width=256;labelCanvas.height=64;const labelCtx=labelCanvas.getContext('2d');labelCtx.fillStyle='rgba(8,11,12,.86)';labelCtx.fillRect(3,8,250,48);labelCtx.strokeStyle='#ffc84d';labelCtx.strokeRect(3,8,250,48);labelCtx.fillStyle='#fff1ae';labelCtx.font='bold 24px Arial';labelCtx.textAlign='center';labelCtx.fillText('AMMO // +6',128,40);const label=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(labelCanvas),transparent:true,depthTest:false}));label.position.set(x,1.65,z);label.scale.set(2.2,.55,1);scene.add(label);pack.userData.beacon=beacon;pack.userData.waypoint=label;ammoPacks.push(pack);});
 }
 function makeKnife() { const group = new THREE.Group(); const handle = new THREE.Mesh(new THREE.BoxGeometry(.105,.42,.11), new THREE.MeshStandardMaterial({color:0x17191b,roughness:.65})); handle.position.y=-.18; const guard = new THREE.Mesh(new THREE.BoxGeometry(.28,.07,.12), new THREE.MeshStandardMaterial({color:0xb58d50,metalness:.6})); guard.position.y=.05; const blade = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({color:0xb8c3c5,metalness:.8,roughness:.2,side:THREE.DoubleSide})); const v = new Float32Array([-.06,0,-.03,.06,0,-.03,.02,.95,0,-.02,.95,0,.0,.12,.09,.0,.12,-.09]); blade.geometry.setAttribute('position',new THREE.BufferAttribute(v,3)); blade.geometry.setIndex([0,1,2,0,2,3,4,5,6]); blade.position.y=.07; group.add(handle,guard,blade); group.scale.setScalar(.72); group.position.set(.38,-.38,-.65); group.rotation.set(-.35,-.25,.18); camera.add(group); return group; }
@@ -187,7 +184,6 @@ function spawnEnemy(x,z,type){
   const maxHealth=spec.hp*(1+Math.max(0,modeWave-1)*.045)*(difficulty.enemyHealth/60);const e={group:g,type:spec.behavior==='tank'?'tank':spec.behavior==='flanker'?'rusher':'flanker',aiKind:spec.behavior,role:type,displayName:spec.name,body,head,arm1,arm2,enemyGun,health:maxHealth,maxHealth,healthFill:barFill,healthUI,critSprite:null,critStart:0,attackAt:performance.now()+700+Math.random()*900,swingUntil:0,hitUntil:0,hitWave:0,dead:false,phase:Math.random()*6.28,jumpVel:0,nextJump:performance.now()+1400+Math.random()*1500,dodgeDir:Math.random()<.5?-1:1,dodgeUntil:0,nextDodge:performance.now()+500+Math.random()*1200,nextShot:performance.now()+1400+Math.random()*1600,bodyMat,legsMat,hat,visuals:[body,arm1,arm2,leg1,leg2],spec};enemies.push(e);
 }
 function addNeighborhoodDecor(){
-  [[-9,10,3.2,1.1,0x263a3d],[9,2,2.8,1.2,0x3a3030],[-8,-18,3.3,1.1,0x283b35],[8,-26,3.4,1.2,0x3c3030],[-8,-40,2.8,1.2,0x2d3b45],[8,-46,3.2,1.1,0x45362f]].forEach(([x,z,w,d,c])=>{box(w,1.5,d,new THREE.MeshStandardMaterial({color:c,roughness:1}),x,.75,z);obstacles.push({x,z,w,d});});
   [[-10,15],[10,12],[-10,-8],[10,-20],[-10,-34],[10,-42]].forEach(([x,z])=>{const sign=box(1.8,.75,.08,new THREE.MeshStandardMaterial({color:0xb34732,emissive:0x24100d}),x,3,z);sign.rotation.y=x<0?-.1:.1;});
   const sidewalk=new THREE.MeshStandardMaterial({color:0x4a5050,roughness:1});box(2.2,.12,74,sidewalk,-11.5,.03,-12);box(2.2,.12,74,sidewalk,11.5,.03,-12);
   [[-10.2,18],[-10.2,-5],[-10.2,-29],[10.2,7],[10.2,-17],[10.2,-41]].forEach(([x,z])=>{const pole=box(.09,3.2,.09,new THREE.MeshStandardMaterial({color:0x1d2527,metalness:.4}),x,1.6,z);const lamp=new THREE.PointLight(x<0?0xffb15a:0x7eb8c8,3.5,7,2);lamp.position.set(x,3.35,z);scene.add(lamp);box(.42,.08,.18,new THREE.MeshBasicMaterial({color:x<0?0xffc56b:0x8ed9e8}),x,3.22,z);});
@@ -345,7 +341,6 @@ equipWeapon=function(id){
 
 // Add clear cover lanes and firing-range style signage to the existing neighborhood.
 function addStreetSetDressing(){
-  [[-17,15,5,1.4,0x384247],[17,5,5,1.4,0x44352f],[-17,-17,5,1.4,0x33433e],[17,-34,5,1.4,0x40343a]].forEach(([x,z,w,d,c])=>{box(w,2.2,d,new THREE.MeshStandardMaterial({color:c,roughness:1}),x,1.1,z);obstacles.push({x,z,w,d});});
   [[-6,15],[6,15],[-6,-18],[6,-18],[-6,-42],[6,-42]].forEach(([x,z])=>{const post=box(.14,1.8,.14,mats.trim,x,.9,z);const lamp=box(1.15,.08,.08,new THREE.MeshBasicMaterial({color:0xffc457,emissive:0x8b4c12}),x,.12+1.8,z);post.userData.streetProp=true;lamp.userData.streetProp=true;});
   [[-18,10],[18,-3],[-18,-29],[18,-46]].forEach(([x,z])=>{const sign=box(2.8,1.2,.08,new THREE.MeshStandardMaterial({color:0x8f342c,emissive:0x220907}),x,3.2,z);sign.userData.streetProp=true;});
 }
@@ -396,8 +391,8 @@ function urbanTexture(kind){const c=document.createElement('canvas');c.width=256
 const brickMap=urbanTexture('brick'),concreteMap=urbanTexture('concrete'),asphaltMap=urbanTexture('asphalt');brickMap.repeat.set(2,4);concreteMap.repeat.set(2,4);asphaltMap.repeat.set(5,9);mats.brick.map=brickMap;mats.brick.roughness=.82;mats.wall.map=concreteMap;mats.wall.roughness=.76;mats.road.map=asphaltMap;mats.road.roughness=.3;mats.road.metalness=.12;Object.values(mats).forEach(mat=>mat.needsUpdate=true);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
 function urbanBox(w,h,d,mat,x,y,z,rot=0){const m=box(w,h,d,mat,x,y,z);m.rotation.y=rot;return m;}
-function addDumpster(x,z,rot=0){const g=new THREE.Group();const body=new THREE.Mesh(new THREE.BoxGeometry(1.7,1.1,1.05),new THREE.MeshStandardMaterial({color:0x253235,roughness:.72,metalness:.3}));body.position.y=.58;const lid=new THREE.Mesh(new THREE.BoxGeometry(1.82,.08,1.12),new THREE.MeshStandardMaterial({color:0x39484a,roughness:.55,metalness:.4}));lid.position.y=1.16;g.add(body,lid);for(const sx of [-.62,.62])for(const sz of [-.36,.36]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.1,.1,.08,8),new THREE.MeshStandardMaterial({color:0x111516,roughness:1}));wheel.rotation.z=Math.PI/2;wheel.position.set(sx,.12,sz);g.add(wheel);}g.position.set(x,0,z);g.rotation.y=rot;scene.add(g);obstacles.push({x,z,w:1.8,d:1.15});}
-function addTrashBag(x,z,scale=1){const bag=new THREE.Mesh(new THREE.SphereGeometry(.32,9,7),new THREE.MeshStandardMaterial({color:0x111719,roughness:.92}));bag.scale.set(1.1*scale,.8*scale,.9*scale);bag.position.set(x,.27*scale,z);scene.add(bag);}
+function addDumpster(){}
+function addTrashBag(){}
 function addPipe(x,z,h=4,rot=0){const pipe=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,h,8),new THREE.MeshStandardMaterial({color:0x5c6360,metalness:.7,roughness:.38}));pipe.position.set(x,h/2,z);pipe.rotation.z=rot;scene.add(pipe);const elbow=urbanBox(.32,.08,.08,pipe.material,x+(rot?.16:0),h-.1,z,0);elbow.userData.streetProp=true;}
 function addPuddle(x,z,w,d,rot=0){const mat=new THREE.MeshStandardMaterial({color:0x334b52,metalness:.48,roughness:.08,transparent:true,opacity:.72});const p=new THREE.Mesh(new THREE.PlaneGeometry(w,d),mat);p.rotation.x=-Math.PI/2;p.rotation.z=rot;p.position.set(x,.012,z);scene.add(p);}
 function addUrbanDetails(){
@@ -522,9 +517,7 @@ function addImportedStreetProp(x,y,z,scale,rot=0){
     prepareImportedModel(root);root.position.set(x,y,z);root.scale.setScalar(scale);root.rotation.y=rot;scene.add(root);
   });
 }
-addImportedStreetProp(-8,.02,5,.9,.15);
-addImportedStreetProp(8,.02,-18,.9,-.15);
-addImportedStreetProp(-8,.02,-40,.9,.05);
+// No imported barrier props: the arena is intentionally a clear slate.
 
 function animateImportedEnemyVisuals(dt){
   const now=performance.now();
