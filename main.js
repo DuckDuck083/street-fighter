@@ -774,8 +774,8 @@ attack=function(type){
   if(!started||paused||player.dead||equippedSlot!=='primary'||player.attackUntil>now||player.attackCooldown>now)return;
   const id=weaponMode,def=weaponDefs[id]||weaponDefs.knife;
   player.attackType=(type==='jab'||id==='crowbar'||id==='brassknuckles')?'jab':'slash';
-  player.attackUntil=now+(id==='switchblade'?180:id==='baseballbat'?360:id==='crowbar'?520:280);
-  player.attackCooldown=now+(id==='switchblade'?180:Math.max(180,def.fireRate||280));
+  player.attackUntil=now+(id==='switchblade'?140:id==='baseballbat'?360:id==='crowbar'?520:280);
+  player.attackCooldown=now+(id==='switchblade'?140:Math.max(180,def.fireRate||280));
   player.attackResolved=false;sound('swing');
 };
 
@@ -812,7 +812,7 @@ update=function(dt){
   const sprint=(keys.ShiftLeft||keys.ShiftRight)&&move.lengthSq()>0&&player.stamina>0;const lowHealthBoost=traitActive('lastLegs')&&player.health<=35?1.18:1;const strideBoost=traitActive('longStride')?1.15:1;const speed=(sprint?10.5:7.2)*strideBoost*lowHealthBoost*(performance.now()<adrenalineUntil?1.75:1);
   const staminaDrain=traitActive('ironLungs')?-17:-28;player.stamina=THREE.MathUtils.clamp(player.stamina+(sprint?staminaDrain:18)*dt,0,100);player.velocity.x=THREE.MathUtils.damp(player.velocity.x,move.x*speed,20,dt);player.velocity.z=THREE.MathUtils.damp(player.velocity.z,move.z*speed,20,dt);player.velocity.y-=19*dt;
   const nx=camera.position.x+player.velocity.x*dt,nz=camera.position.z+player.velocity.z*dt;if(!blockedAt(nx,camera.position.z,.52))camera.position.x=nx;if(!blockedAt(camera.position.x,nz,.52))camera.position.z=nz;camera.position.y=Math.max(1.65,camera.position.y+player.velocity.y*dt);if(camera.position.y<=1.65){player.velocity.y=0;player.grounded=true;}
-  const now=performance.now();const model=currentFPModel();if(model){const active=player.attackUntil>now;if(active){const p=1-(player.attackUntil-now)/280;model.rotation.z=(player.attackType==='jab'?.18:.18+Math.sin(Math.min(1,p)*Math.PI)*1.35);model.rotation.x=-.35-Math.sin(Math.min(1,p)*Math.PI)*.7;model.position.z=(model.userData.fpBase?.position.z??-.68)-(player.attackType==='jab'?Math.sin(Math.min(1,p)*Math.PI)*.42:0);}else if(player.attackUntil&& !player.attackResolved){player.attackResolved=true;try{hitScan(player.attackType==='slash'?'slash':'jab');}catch(error){console.error('Melee hit scan recovered:',error);}}
+  const now=performance.now();const model=currentFPModel();if(model){const active=player.attackUntil>now;const attackDuration=weaponMode==='switchblade'?140:weaponMode==='baseballbat'?360:weaponMode==='crowbar'?520:280;if(active){const p=Math.min(1,1-(player.attackUntil-now)/attackDuration),wave=Math.sin(p*Math.PI);if(weaponMode==='switchblade'){model.rotation.z=.18+Math.sin(p*Math.PI*2)*1.85;model.rotation.x=-.35-wave*.42;model.position.z=(model.userData.fpBase?.position.z??-.68)-wave*.16;}else{model.rotation.z=(player.attackType==='jab'?.18:.18+wave*1.35);model.rotation.x=-.35-wave*.7;model.position.z=(model.userData.fpBase?.position.z??-.68)-(player.attackType==='jab'?wave*.42:0);}}else if(player.attackUntil&& !player.attackResolved){player.attackResolved=true;try{hitScan(player.attackType==='slash'?'slash':'jab');}catch(error){console.error('Melee hit scan recovered:',error);}}
   }
   updateHUD();
 };
@@ -959,7 +959,6 @@ beginContract=function(){
   ownedWeapons.medpack=true;
   if(!weaponDefs[loadout.utility]||weaponDefs[loadout.utility].slot!=='utility')loadout.utility='medpack';
   if(!Number.isFinite(utilityUses.medpack)||utilityUses.medpack<1)utilityUses.medpack=2;
-  equippedSlot='utility';
   ensureStarterUtility();
   const displayLevel=activeMode==='survival'?modeWave:contractIndex+1;
   const contractNumber=document.querySelector('#contract-number'),levelValue=document.querySelector('#level-value');
@@ -968,7 +967,6 @@ beginContract=function(){
   updateModeHUD();
   updateHUD();
   saveArmory();
-  toast('MED PACK READY // PRESS 3');
 };
 
 // Completion fallback: some attack paths mark an enemy dead before their
