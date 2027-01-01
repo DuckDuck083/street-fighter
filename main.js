@@ -28,13 +28,14 @@ const weaponDefs={
   tommygun:{name:'Tommy Gun',slot:'secondary',price:900,damage:20,headDamage:42,fireRate:75,range:24,magazine:50,reserve:150,reload:1650,description:'High-capacity automatic machine gun with a fast firing speed.'},
   shotgun:{name:'Shotgun',slot:'secondary',price:900,damage:75,headDamage:95,fireRate:550,range:14,magazine:5,reserve:15,reload:1400,description:'Close-range street sweeper with serious stopping power.'},
   sniper:{name:'Contract Sniper',slot:'secondary',price:0,damage:220,headDamage:500,fireRate:600,range:70,magazine:5,reserve:15,reload:1500,description:'Extremely powerful scoped rifle issued for Hitman contracts.'},
+  serviceRifle:{name:'Service Rifle',slot:'secondary',price:12000,damage:74,fireRate:780,range:48,magazine:5,reserve:25,reload:1750,description:'Old military surplus bolt-action rifle with iron sights. Accurate, versatile, and slower than the contract sniper.'},
   medpack:{name:'First Aid Kit',slot:'utility',price:220,uses:2,description:'Restores 35 health. Two field uses.'},
   adrenaline:{name:'Adrenaline Shot',slot:'utility',price:240,uses:3,description:'Refills stamina and boosts movement briefly.'},
   molotov:{name:'Molotov Cocktail',slot:'utility',price:8500,uses:2,description:'Vintage firebomb. Creates a burning area that damages enemies over time.'},
   throwingknife:{name:'Throwing Knife',slot:'utility',price:7000,uses:3,description:'Three fast silent throws with strong single-target damage.'}
 };
 delete weaponDefs.smoke;delete weaponDefs.flashbang;
-let money=0,ownedWeapons={knife:true,pistol:true,medpack:true},loadout={primary:'knife',secondary:'pistol',utility:'medpack'},ammoState={pistol:{ammo:6,reserve:10},revolver:{ammo:6,reserve:10},smg:{ammo:24,reserve:48},tommygun:{ammo:50,reserve:150},shotgun:{ammo:5,reserve:15},sniper:{ammo:5,reserve:15}},utilityUses={medpack:2};
+let money=0,ownedWeapons={knife:true,pistol:true,medpack:true},loadout={primary:'knife',secondary:'pistol',utility:'medpack'},ammoState={pistol:{ammo:6,reserve:10},revolver:{ammo:6,reserve:10},smg:{ammo:24,reserve:48},tommygun:{ammo:50,reserve:150},shotgun:{ammo:5,reserve:15},sniper:{ammo:5,reserve:15},serviceRifle:{ammo:5,reserve:25}},utilityUses={medpack:2};
 let equippedSlot='primary',adrenalineUntil=0,aiming=false;
 let shotWeapon='pistol';
 try{const saved=JSON.parse(localStorage.getItem(saveKey)||'null');if(saved){contractIndex=Math.max(0,(saved.level||1)-1);if(saved.difficulty)difficulty=saved.difficulty;if(saved.money!=null)money=saved.money;if(saved.ownedWeapons)ownedWeapons={...ownedWeapons,...saved.ownedWeapons};if(saved.loadout)loadout={...loadout,...saved.loadout};if(saved.ammoState)ammoState={...ammoState,...saved.ammoState};if(saved.utilityUses)utilityUses={...utilityUses,...saved.utilityUses};if(saved.loadout?.melee&&!saved.loadout.primary){loadout.primary=saved.loadout.melee;delete loadout.melee;}const status=document.querySelector('#save-status');if(status)status.textContent=`Saved progress: level ${contractIndex+1}`;}}catch{}
@@ -55,7 +56,7 @@ function buildMap() {
   box(48, .2, 75, mats.road, 0, -.1, -12);
   // The original alley walls are opened at this blockout stage so the new
   // district rooms can connect directly to the existing street.
-  for (let z = 20; z > -46; z -= 7) { box(1.35, .16, 4.5, mats.trim, -12.32, 3.1, z); box(1.35, .16, 4.5, mats.trim, 12.32, 3.1, z); }
+  // The old floating side awnings were removed during the district rebuild.
   for (let z = 20; z > -46; z -= 9) { box(.25, 3.6, .25, mats.trim, -12.25, 1.8, z); box(.25, 3.6, .25, mats.trim, 12.25, 1.8, z); }
   const lamp = new THREE.PointLight(0xe8aa62, 11, 11, 2); lamp.position.set(-6.8, 5.6, 4); scene.add(lamp); box(.15, 2.5, .15, mats.trim, -6.8, 4, 4); box(1.1,.12,.12,mats.trim,-7.3,5.5,4);
   const lamp2 = new THREE.PointLight(0x6f9eae, 8, 12, 2); lamp2.position.set(6.8, 4.7, -15); scene.add(lamp2); box(.15, 2.5, .15, mats.trim, 6.8, 3.4, -15);
@@ -185,7 +186,6 @@ function spawnEnemy(x,z,type){
   const maxHealth=spec.hp*(1+Math.max(0,modeWave-1)*.045)*(difficulty.enemyHealth/60);const e={group:g,type:spec.behavior==='tank'?'tank':spec.behavior==='flanker'?'rusher':'flanker',aiKind:spec.behavior,role:type,displayName:spec.name,body,head,arm1,arm2,enemyGun,health:maxHealth,maxHealth,healthFill:barFill,healthUI,critSprite:null,critStart:0,attackAt:performance.now()+700+Math.random()*900,swingUntil:0,hitUntil:0,hitWave:0,dead:false,phase:Math.random()*6.28,jumpVel:0,nextJump:performance.now()+1400+Math.random()*1500,dodgeDir:Math.random()<.5?-1:1,dodgeUntil:0,nextDodge:performance.now()+500+Math.random()*1200,nextShot:performance.now()+1400+Math.random()*1600,bodyMat,legsMat,hat,visuals:[body,arm1,arm2,leg1,leg2],spec};enemies.push(e);
 }
 function addNeighborhoodDecor(){
-  [[-10,15],[10,12],[-10,-8],[10,-20],[-10,-34],[10,-42]].forEach(([x,z])=>{const sign=box(1.8,.75,.08,new THREE.MeshStandardMaterial({color:0xb34732,emissive:0x24100d}),x,3,z);sign.rotation.y=x<0?-.1:.1;});
   const sidewalk=new THREE.MeshStandardMaterial({color:0x4a5050,roughness:1});box(2.2,.12,74,sidewalk,-11.5,.03,-12);box(2.2,.12,74,sidewalk,11.5,.03,-12);
   [[-10.2,18],[-10.2,-5],[-10.2,-29],[10.2,7],[10.2,-17],[10.2,-41]].forEach(([x,z])=>{const pole=box(.09,3.2,.09,new THREE.MeshStandardMaterial({color:0x1d2527,metalness:.4}),x,1.6,z);const lamp=new THREE.PointLight(x<0?0xffb15a:0x7eb8c8,3.5,7,2);lamp.position.set(x,3.35,z);scene.add(lamp);box(.42,.08,.18,new THREE.MeshBasicMaterial({color:x<0?0xffc56b:0x8ed9e8}),x,3.22,z);});
 }
@@ -343,7 +343,6 @@ equipWeapon=function(id){
 // Add clear cover lanes and firing-range style signage to the existing neighborhood.
 function addStreetSetDressing(){
   [[-6,15],[6,15],[-6,-18],[6,-18],[-6,-42],[6,-42]].forEach(([x,z])=>{const post=box(.14,1.8,.14,mats.trim,x,.9,z);const lamp=box(1.15,.08,.08,new THREE.MeshBasicMaterial({color:0xffc457,emissive:0x8b4c12}),x,.12+1.8,z);post.userData.streetProp=true;lamp.userData.streetProp=true;});
-  [[-18,10],[18,-3],[-18,-29],[18,-46]].forEach(([x,z])=>{const sign=box(2.8,1.2,.08,new THREE.MeshStandardMaterial({color:0x8f342c,emissive:0x220907}),x,3.2,z);sign.userData.streetProp=true;});
 }
 addStreetSetDressing();
 
@@ -385,6 +384,21 @@ function makeDetailedGun(kind){const g=new THREE.Group();const dark=new THREE.Me
   else {boxPart(.3,.2,.62,steel,0,.02,-.08);boxPart(.16,.4,.18,wood,0,-.21,.04);tube(.045,1.05,steel,0,.1,-.82);boxPart(.12,.12,.2,dark,0,.18,.3);if(kind==='sniper'){tube(.055,.7,dark,0,.29,-.2);boxPart(.08,.08,.18,dark,0,.29,-.55);boxPart(.22,.1,.24,dark,0,-.03,.37);}}
   const flash=new THREE.Mesh(new THREE.ConeGeometry(.1,.3,8),new THREE.MeshBasicMaterial({color:0xffc44f,transparent:true,opacity:.95}));flash.rotation.x=-Math.PI/2;flash.position.set(0,.1,-1.12);flash.visible=false;g.userData.flash=flash;g.add(flash);g.position.set(.4,-.38,-.68);g.rotation.set(-.15,-.22,.12);g.visible=false;camera.add(g);return g;}
 weaponModels.pistol=makeDetailedGun('pistol');weaponModels.revolver=makeDetailedGun('revolver');weaponModels.smg=makeDetailedGun('smg');weaponModels.shotgun=makeDetailedGun('shotgun');weaponModels.sniper=makeDetailedGun('sniper');
+function makeServiceRifleModel(){
+  const g=new THREE.Group();
+  const wood=new THREE.MeshStandardMaterial({color:0x6b3d22,roughness:.72,metalness:.05});
+  const darkWood=new THREE.MeshStandardMaterial({color:0x352017,roughness:.82});
+  const steel=new THREE.MeshStandardMaterial({color:0x3b4244,metalness:.82,roughness:.24});
+  const part=(w,h,d,mat,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);g.add(m);return m;};
+  const tube=(r,len,mat,x,y,z)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,10),mat);m.rotation.x=Math.PI/2;m.position.set(x,y,z);g.add(m);return m;};
+  part(.25,.19,.78,wood,0,-.01,.12);part(.24,.24,.42,wood,0,.03,-.32);part(.17,.3,.22,darkWood,0,-.2,.02);
+  part(.26,.18,.38,steel,0,.08,-.55);tube(.045,1.35,steel,0,.1,-1.15);part(.12,.1,.28,steel,0,.16,.38);
+  part(.06,.16,.08,steel,0,.27,-.12);part(.05,.12,.08,steel,0,.25,-.78);
+  const bolt=part(.07,.07,.28,steel,.14,.18,-.43);bolt.rotation.x=-.25;g.userData.bolt=bolt;
+  const flash=new THREE.Mesh(new THREE.ConeGeometry(.1,.3,8),new THREE.MeshBasicMaterial({color:0xffc44f,transparent:true,opacity:.95}));flash.rotation.x=-Math.PI/2;flash.position.set(0,.1,-1.82);flash.visible=false;g.userData.flash=flash;g.add(flash);
+  g.position.set(.4,-.38,-.68);g.rotation.set(-.15,-.22,.12);g.visible=false;camera.add(g);return g;
+}
+weaponModels.serviceRifle=makeServiceRifleModel();
 pistol.visible=false;
 
 // Procedural visual pass: detailed materials and props keep the game self-contained and browser-friendly.
@@ -609,6 +623,7 @@ const weaponChallenges={
   tommygun:{stat:'smgKills',goal:28,text:'Get 28 eliminations with the SMG to master automatic fire.'},
   shotgun:{stat:'closeRangeKills',goal:8,text:'Get 8 close-range eliminations within 7m using any weapon.'},
   sniper:{stat:'longRangeKills',goal:6,text:'Get 6 long-range eliminations beyond 18m using any weapon.'},
+  serviceRifle:{stat:'longRangeKills',goal:4,text:'Get 4 long-range eliminations beyond 18m to unlock the Service Rifle.'},
   switchblade:{stat:'meleeKills',goal:12,text:'Complete 12 eliminations with melee attacks.'},
   baseballbat:{immediate:true},
   crowbar:{stat:'meleeKills',goal:16,text:'Complete 16 eliminations with melee attacks.'},
@@ -644,7 +659,7 @@ function traitActive(id){return equippedTrait===id;}
 // Only the knife, rusty pistol, and basic med pack are immediate starters.
 // Everything else remains challenge-locked and now costs enough to feel like
 // a meaningful contract reward.
-const priceOverrides={medpack:1500,revolver:7000,smg:9500,tommygun:13000,shotgun:10000,sniper:19000,molotov:6000,adrenaline:5000,throwingknife:7000,switchblade:6000,baseballbat:5500,crowbar:7000,brassknuckles:7000};
+const priceOverrides={medpack:1500,revolver:7000,smg:9500,tommygun:13000,shotgun:10000,sniper:19000,serviceRifle:12000,molotov:6000,adrenaline:5000,throwingknife:7000,switchblade:6000,baseballbat:5500,crowbar:7000,brassknuckles:7000};
 Object.entries(priceOverrides).forEach(([id,price])=>{if(weaponDefs[id])weaponDefs[id].price=price;});
 Object.values(weaponDefs).forEach(def=>{if(def.price>0)def.price=Math.round(def.price);});
 ['pistol','revolver','smg','tommygun','shotgun','sniper'].forEach(id=>{const def=weaponDefs[id];if(def){def.damage=Math.round(def.damage*.6);if(def.headDamage)def.headDamage=Math.round(def.headDamage*.6);}});
@@ -959,6 +974,7 @@ reloadPistol=function(){
   if(!def||def.slot!=='secondary'||equippedSlot!=='secondary'||reloading)return;
   const base=gun?.userData.fpBase;if(!base)return reliableReload();
   const originalReload=def.reload||900,fastHands=traitActive('fastHands'),duration=originalReload*(fastHands?.7:1);
+  const start=performance.now();
   if(fastHands)def.reload=Math.round(duration);
   reliableReload();
   def.reload=originalReload;
@@ -969,8 +985,9 @@ reloadPistol=function(){
     if(id==='revolver'){gun.rotation.x=base.rotation.x+wave*.55;gun.rotation.z=base.rotation.z+wave*.18;}
     else if(id==='shotgun'){gun.position.z=base.position.z+wave*.16;gun.rotation.x=base.rotation.x+wave*.24;}
     else if(id==='sniper'){gun.position.z=base.position.z+wave*.12;gun.rotation.x=base.rotation.x+wave*.3;}
+    else if(id==='serviceRifle'){gun.position.z=base.position.z+wave*.14;gun.rotation.x=base.rotation.x+wave*.22;if(gun.userData.bolt)gun.userData.bolt.rotation.x=-.25+wave*1.7;}
     else {gun.rotation.x=base.rotation.x+wave*.42;gun.rotation.z=base.rotation.z-wave*.12;}
-    if(p<1)requestAnimationFrame(animate);
+    if(p<1)requestAnimationFrame(animate);else if(id==='serviceRifle'&&gun.userData.bolt)gun.userData.bolt.rotation.x=-.25;
   };
   requestAnimationFrame(animate);
 };
@@ -1021,6 +1038,12 @@ function buildDistrictBlockout(){
   [[-17,15],[-36,10],[-41,20],[-29,20],[17,15],[36,10],[41,20],[29,20],[-17,-10],[-36,-16],[-41,-4],[-29,-4],[17,-15],[36,-20],[41,-10],[29,-10],[-14,-60],[0,-64],[14,-60],[-5,12],[5,-30],[0,-45]].forEach(([x,z])=>districtSpawn(x,z));
 }
 buildDistrictBlockout();
+
+// Enclose the blockout with a simple high ceiling so it reads as one district
+// rather than separate floating rooms. It is above the player and adds no
+// gameplay collision.
+const districtRoof=box(92,.24,101,new THREE.MeshStandardMaterial({color:0x151b1d,roughness:1}),0,7,-20);
+districtRoof.userData.districtRoof=true;
 
 // Keep the expanded blockout enclosed even where an area is intentionally
 // open. These are collision-only borders, so they do not add visible clutter.
@@ -1114,7 +1137,7 @@ updateModeAI=function(dt){
 
 // Final shop controller. Keep the shop list explicit and bind one reliable
 // click path so legacy menu handlers cannot double-charge or leave stale cards.
-const shopWeaponIds=['knife','pistol','revolver','smg','tommygun','shotgun','sniper','switchblade','baseballbat','crowbar','brassknuckles','medpack','molotov','adrenaline','throwingknife'];
+const shopWeaponIds=['knife','pistol','revolver','smg','tommygun','shotgun','sniper','serviceRifle','switchblade','baseballbat','crowbar','brassknuckles','medpack','molotov','adrenaline','throwingknife'];
 renderShop=function(){
   const content=document.querySelector('#shop-content');
   if(!content)return;
@@ -1360,3 +1383,21 @@ bloodBurst=function(enemy,headshot=false){
 // close attacks to roughly four damage, so normalize the final damage path.
 const districtDamage=takeDamage;
 takeDamage=function(amount){districtDamage(amount*1.75);};
+
+// Final weapon presentation pass: keep every equipped weapon on the same
+// material/readability standard and give the bolt-action rifle a distinct
+// cycling gesture when fired.
+Object.values(weaponModels).forEach(group=>group?.traverse(node=>{
+  if(!node.isMesh||!node.material)return;
+  const materials=Array.isArray(node.material)?node.material:[node.material];
+  materials.forEach(mat=>{if(mat.roughness!=null)mat.roughness=Math.min(mat.roughness,.78);if(mat.metalness!=null)mat.metalness=Math.max(mat.metalness,.12);});
+}));
+const serviceRifleFire=fireSelectedGun;
+fireSelectedGun=function(){
+  const id=weaponMode,gun=weaponModels.serviceRifle;
+  serviceRifleFire();
+  if(id==='serviceRifle'&&gun?.userData.bolt){
+    const bolt=gun.userData.bolt;bolt.rotation.x=-.25+.8;
+    setTimeout(()=>{bolt.rotation.x=-.25;},150);
+  }
+};
