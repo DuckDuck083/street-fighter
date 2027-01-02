@@ -5,8 +5,8 @@ scene.fog = new THREE.Fog(0x111719, 18, 52);
 const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, .05, 100);
 camera.position.set(0, 1.65, 8);
 let renderer;
-try{renderer=new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference:'high-performance', preserveDrawingBuffer:true });}catch(error){canvas.style.background='#1b282d';const fallback=document.createElement('div');fallback.textContent='WEBGL UNAVAILABLE — TRY A HARD REFRESH';fallback.style.cssText='position:absolute;inset:0;display:grid;place-items:center;color:#f1f0ea;background:#1b282d;font:16px monospace;z-index:50';document.querySelector('#game-shell').appendChild(fallback);throw error;}
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25)); renderer.setSize(innerWidth, innerHeight); renderer.shadowMap.enabled = false;
+try{renderer=new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference:'high-performance', preserveDrawingBuffer:false });}catch(error){canvas.style.background='#1b282d';const fallback=document.createElement('div');fallback.textContent='WEBGL UNAVAILABLE — TRY A HARD REFRESH';fallback.style.cssText='position:absolute;inset:0;display:grid;place-items:center;color:#f1f0ea;background:#1b282d;font:16px monospace;z-index:50';document.querySelector('#game-shell').appendChild(fallback);throw error;}
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1)); renderer.setSize(innerWidth, innerHeight); renderer.shadowMap.enabled = false;
 renderer.toneMapping = THREE.NoToneMapping || 0; renderer.autoClear=true; renderer.setClearColor(0x406b78,1);
 
 const clock = new THREE.Clock();
@@ -404,7 +404,7 @@ pistol.visible=false;
 // Procedural visual pass: detailed materials and props keep the game self-contained and browser-friendly.
 function urbanTexture(kind){const c=document.createElement('canvas');c.width=256;c.height=256;const x=c.getContext('2d');if(kind==='brick'){x.fillStyle='#403331';x.fillRect(0,0,256,256);for(let y=0;y<256;y+=24){const offset=(y/24%2)*18;for(let xx=-offset;xx<256;xx+=54){x.fillStyle=['#573b36','#4a3431','#65433a'][Math.floor(Math.random()*3)];x.fillRect(xx+2,y+2,50,19);x.strokeStyle='rgba(17,20,20,.45)';x.strokeRect(xx+2,y+2,50,19);}}}else if(kind==='concrete'){x.fillStyle='#596062';x.fillRect(0,0,256,256);for(let i=0;i<90;i++){x.fillStyle=`rgba(18,24,25,${.08+Math.random()*.16})`;x.fillRect(Math.random()*256,Math.random()*256,1+Math.random()*9,1+Math.random()*3);}}else{x.fillStyle='#20282a';x.fillRect(0,0,256,256);for(let i=0;i<180;i++){x.fillStyle=`rgba(125,145,143,${.06+Math.random()*.13})`;x.fillRect(Math.random()*256,Math.random()*256,1+Math.random()*5,1+Math.random()*2);}x.strokeStyle='rgba(190,205,198,.14)';for(let i=0;i<9;i++){x.beginPath();x.moveTo(Math.random()*256,Math.random()*256);x.lineTo(Math.random()*256,Math.random()*256);x.stroke();}}const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;return t;}
 const brickMap=urbanTexture('brick'),concreteMap=urbanTexture('concrete'),asphaltMap=urbanTexture('asphalt');brickMap.repeat.set(2,4);concreteMap.repeat.set(2,4);asphaltMap.repeat.set(5,9);mats.brick.map=brickMap;mats.brick.roughness=.82;mats.wall.map=concreteMap;mats.wall.roughness=.76;mats.road.map=asphaltMap;mats.road.roughness=.3;mats.road.metalness=.12;Object.values(mats).forEach(mat=>mat.needsUpdate=true);
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
+renderer.shadowMap.enabled=false;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
 function urbanBox(w,h,d,mat,x,y,z,rot=0){const m=box(w,h,d,mat,x,y,z);m.rotation.y=rot;return m;}
 function addDumpster(){}
 function addTrashBag(){}
@@ -443,6 +443,8 @@ const gltfCache={};
 const gltfLoader=THREE.GLTFLoader?new THREE.GLTFLoader():null;
 function loadLocalGLB(key,onReady,onFail){
   if(!gltfLoader){if(onFail)onFail(new Error('GLTFLoader unavailable'));return;}
+  // Direct index.html play should never wait on optional file:// model loads.
+  if(location.protocol==='file:'){if(onFail)setTimeout(()=>onFail(new Error('Optional assets skipped for file://')),0);return;}
   if(gltfCache[key]){onReady(gltfCache[key].clone(true));return;}
   gltfLoader.load(localGLTFAssets[key],gltf=>{
     gltfCache[key]=gltf.scene;
@@ -1114,7 +1116,7 @@ function buildCityExpansion(){
   const facade=(x,z,w,d,h,mat,labelColor)=>{
     box(w,h,d,mat,x,h/2,z);
     const frontZ=z<0?z+d/2+.04:z-d/2-.04;
-    for(let row=0;row<Math.max(2,Math.floor(h/2.2));row++)for(let col=0;col<Math.max(2,Math.floor(w/5));col++){
+    for(let row=0;row<Math.min(2,Math.max(2,Math.floor(h/2.2)));row++)for(let col=0;col<Math.min(3,Math.max(2,Math.floor(w/5)));col++){
       const wx=x-w/2+2.2+col*4.6, wy=1.8+row*2.15;
       if(Math.abs(wx-x)>w/2-1.4||wy>h-.6)continue;
       const window=box(1.65,.9,.06,glass,wx,wy,frontZ);window.userData.cityProp=true;
