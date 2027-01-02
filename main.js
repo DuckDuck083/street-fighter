@@ -279,7 +279,7 @@ function sniperPenetrationScan(){const origin=camera.getWorldPosition(new THREE.
 function fireSelectedGun(){const now=performance.now(),def=weaponDefs[weaponMode];if(!def||def.slot==='melee'||reloading||now<pistolCooldown)return;const state=ammoState[weaponMode]||(ammoState[weaponMode]={ammo:def.magazine,reserve:def.reserve});ammo=state.ammo;reserveAmmo=state.reserve;if(state.ammo<=0){reloadPistol();return;}pistolCooldown=now+def.fireRate;state.ammo--;ammo=state.ammo;shotWeapon=weaponMode;const gun=weaponModels[weaponMode]||pistol;gun.visible=true;gun.rotation.x=-.28;gun.position.z=-.61;if(gun.userData.flash){gun.userData.flash.visible=true;setTimeout(()=>gun.userData.flash.visible=false,70);}setTimeout(()=>{gun.rotation.x=-.15;gun.position.z=-.68;},120);sound(weaponMode==='shotgun'?'hit':'swing');if(weaponMode==='sniper')sniperPenetrationScan();else if(weaponMode==='shotgun'){for(let i=0;i<6;i++)hitScan('pistol');}else hitScan('pistol');saveArmory();updateHUD();}
 const baseSpawnEnemy=spawnEnemy;spawnEnemy=function(...args){baseSpawnEnemy(...args);const e=enemies[enemies.length-1];e.aggro=false;e.aggroRange=20+Math.random()*8;e.home=e.group.position.clone();};
 const baseModeAI=updateModeAI;updateModeAI=function(dt){const now=performance.now();for(const e of enemies){if(e.dead||e.friendly)continue;const d=e.group.position.distanceTo(camera.position);if(!e.aggro&&d<=e.aggroRange){e.aggro=true;toast(`${e.displayName||e.role} spotted you`);}if(!e.aggro&&e.home)e.group.position.copy(e.home);}baseModeAI(dt);for(const e of enemies){if(!e.dead&&!e.friendly&&!e.aggro&&e.home)e.group.position.copy(e.home);}};
-const originalClamp=THREE.MathUtils.clamp;THREE.MathUtils.clamp=function(value,min,max){if(min===-11.8&&max===11.8){min=-45.2;max=45.2;}if(min===-48.4&&max===23.5){min=-69.7;max=29.7;}return originalClamp(value,min,max);};
+const originalClamp=THREE.MathUtils.clamp;THREE.MathUtils.clamp=function(value,min,max){if(min===-11.8&&max===11.8){min=-69.5;max=69.5;}if(min===-48.4&&max===23.5){min=-89.5;max=39.5;}return originalClamp(value,min,max);};
 const baseShotgunHitScan=hitScan;function hitScan(type){if(weaponMode!=='shotgun'||type!=='pistol')return baseShotgunHitScan(type);const origin=camera.getWorldPosition(new THREE.Vector3()),dir=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion),right=new THREE.Vector3(1,0,0).applyQuaternion(camera.quaternion),up=new THREE.Vector3(0,1,0).applyQuaternion(camera.quaternion),def=weaponDefs.shotgun;dir.addScaledVector(right,(Math.random()-.5)*.34);dir.addScaledVector(up,(Math.random()-.5)*.26).normalize();const ray=new THREE.Raycaster(origin,dir,0,def.range),targets=[];for(const e of enemies){if(!e.dead)targets.push(e.body,e.head);}const hit=ray.intersectObjects(targets,false)[0];const end=hit?hit.point.clone():origin.clone().add(dir.clone().multiplyScalar(def.range));bulletTracer(end);if(!hit)return;const enemy=enemies.find(e=>e.body===hit.object||e.head===hit.object);if(!enemy)return;const headshot=hit.object===enemy.head;enemy.health-=(headshot?def.headDamage:def.damage)/6;enemy.hitUntil=performance.now()+260;impactMark(enemy,headshot);bloodBurst(enemy,headshot);if(headshot){showCriticalHit();toast('CRITICAL HIT');}sound('hit');if(enemy.health<=0&&!enemy.dead){enemy.dead=true;if(activeMode==='hitman'){if(enemy.isTarget){defeated=1;setTimeout(completeContract,500);}}else{defeated++;if(defeated>=targetCount)setTimeout(completeContract,500);}}updateHUD();}
 function repairEnemyLabels(){for(const e of enemies){const label=e.group.children.find(child=>child.isSprite&&child.position.y>2.3);if(!label)continue;if(!e.labelMaterial)e.labelMaterial=label.material;if(label.material!==e.labelMaterial)label.material=e.labelMaterial;label.material.depthTest=false;label.material.depthWrite=false;label.renderOrder=21;}}
 const currentModeAI=updateModeAI;updateModeAI=function(dt){currentModeAI(dt);repairEnemyLabels();};
@@ -1097,12 +1097,51 @@ buildDistrictBlockout();
 // Enclose the blockout with a simple high ceiling so it reads as one district
 // rather than separate floating rooms. It is above the player and adds no
 // gameplay collision.
-const districtRoof=box(92,.24,101,new THREE.MeshStandardMaterial({color:0x151b1d,roughness:1}),0,7,-20);
+const districtRoof=box(140,.24,132,new THREE.MeshStandardMaterial({color:0x151b1d,roughness:1}),0,7,-25);
 districtRoof.userData.districtRoof=true;
+
+// THE DISTRICT city expansion: broad streets and varied building fronts make
+// the original alley read as one neighborhood instead of a repeated room grid.
+function buildCityExpansion(){
+  const asphalt=new THREE.MeshStandardMaterial({color:0x1b2427,roughness:.86});
+  const sidewalk=new THREE.MeshStandardMaterial({color:0x596064,roughness:.94});
+  const brickA=new THREE.MeshStandardMaterial({color:0x493638,roughness:.96});
+  const brickB=new THREE.MeshStandardMaterial({color:0x37474a,roughness:.94});
+  const concrete=new THREE.MeshStandardMaterial({color:0x56575a,roughness:.98});
+  const glass=new THREE.MeshStandardMaterial({color:0x3b777d,emissive:0x102b30,roughness:.2,metalness:.18});
+  const gold=new THREE.MeshStandardMaterial({color:0xb87935,emissive:0x241307,roughness:.55});
+  const cityFloor=(w,d,x,z,mat=asphalt)=>box(w,.16,d,mat,x,-.12,z);
+  const facade=(x,z,w,d,h,mat,labelColor)=>{
+    box(w,h,d,mat,x,h/2,z);
+    const frontZ=z<0?z+d/2+.04:z-d/2-.04;
+    for(let row=0;row<Math.max(2,Math.floor(h/2.2));row++)for(let col=0;col<Math.max(2,Math.floor(w/5));col++){
+      const wx=x-w/2+2.2+col*4.6, wy=1.8+row*2.15;
+      if(Math.abs(wx-x)>w/2-1.4||wy>h-.6)continue;
+      const window=box(1.65,.9,.06,glass,wx,wy,frontZ);window.userData.cityProp=true;
+    }
+    const sign=box(Math.min(w-2,7),.6,.08,new THREE.MeshStandardMaterial({color:labelColor,emissive:labelColor,emissiveIntensity:.16}),x,h*.58,frontZ+(z<0?.02:-.02));sign.userData.cityProp=true;
+    return {x,z,w,d};
+  };
+  cityFloor(112,18,0,-31);cityFloor(112,13,0,-67);cityFloor(18,112,0,-22);
+  box(2.5,.12,112,sidewalk,-11.5,.02,-22);box(2.5,.12,112,sidewalk,11.5,.02,-22);
+  box(112,.12,2.5,sidewalk,0,.02,-40);box(112,.12,2.5,sidewalk,0,.02,-58);
+  const blocks=[[-56,14,22,24,8,brickA,0x9d4d3d], [56,14,22,24,11,brickB,0xc2823e], [-56,-16,22,25,6,concrete,0x477d83], [56,-17,22,25,9,brickA,0x8a3f4c], [-56,-49,22,20,12,brickB,0xd09a45], [56,-49,22,20,7,concrete,0x5f9b9d], [-56,-78,25,18,10,brickA,0xb55d42], [56,-78,25,18,13,brickB,0x9e783d]];
+  for(const [x,z,w,d,h,mat,color] of blocks){const b=facade(x,z,w,d,h,mat,color);obstacles.push(b);}
+  // Distinct corner details: a diner canopy, loading dock, and fire escapes.
+  box(8,.22,2.3,gold,-56,2.4,1.8);box(7,.2,2.2,gold,56,3.2,-2.2);
+  for(const x of [-56,56])for(const z of [14,-49]){box(7,.12,.12,new THREE.MeshStandardMaterial({color:0x171b1c,metalness:.65}),x,3.3,z-10.8);box(.12,2.8,.12,new THREE.MeshStandardMaterial({color:0x171b1c,metalness:.65}),x-3.1,1.9,z-10.8);box(.12,2.8,.12,new THREE.MeshStandardMaterial({color:0x171b1c,metalness:.65}),x+3.1,1.9,z-10.8);}
+  for(const [x,z] of [[-22,-31],[22,-31],[-22,-67],[22,-67],[-8,-40],[8,-40]]){const pole=box(.12,4,.12,new THREE.MeshStandardMaterial({color:0x1a2021,metalness:.55}),x,2,z);const lamp=box(.55,.12,.28,new THREE.MeshBasicMaterial({color:0xffc66e,emissive:0xff8b30}),x,4,z);pole.userData.cityProp=true;lamp.userData.cityProp=true;const light=new THREE.PointLight(0xffb267,2.8,9,2);light.position.set(x,3.8,z);scene.add(light);}
+  // Painted lane breaks and crosswalks improve orientation in the wider map.
+  const paint=new THREE.MeshBasicMaterial({color:0xb9a36b,transparent:true,opacity:.52});
+  for(const z of [-31,-67])for(let x=-44;x<=44;x+=4){const mark=new THREE.Mesh(new THREE.PlaneGeometry(1.8,.18),paint);mark.rotation.x=-Math.PI/2;mark.position.set(x,.01,z);scene.add(mark);}
+}
+buildCityExpansion();
 
 // Keep the expanded blockout enclosed even where an area is intentionally
 // open. These are collision-only borders, so they do not add visible clutter.
 obstacles.push({x:-46,z:-20,w:.8,d:100},{x:46,z:-20,w:.8,d:100},{x:0,z:-70.5,w:92,d:.8},{x:0,z:30.5,w:92,d:.8});
+for(let i=obstacles.length-1;i>=0;i--){const o=obstacles[i];if((o.x===-46||o.x===46)&&o.w===.8&&o.d===100)obstacles.splice(i,1);}
+obstacles.push({x:-70,z:-24,w:.8,d:132},{x:70,z:-24,w:.8,d:132},{x:0,z:-90,w:140,d:.8},{x:0,z:40,w:140,d:.8});
 
 // Final low-poly art pass: add readable silhouettes and remove the “debug
 // block” feeling without changing collision or combat hitboxes.
