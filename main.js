@@ -848,6 +848,20 @@ fireSelectedGun=function(){
 const menuCash=document.querySelector('#menu-money');
 if(menuCash)menuCash.textContent=`$${Math.max(0,Number(money)||0)}`;
 
+// A final kill can be reported by both a weapon callback and the live-enemy
+// safety check. Lock completion by wave so one wave cannot pay or advance twice.
+let lastCompletedSurvivalWave=0;
+const waveSafeComplete=completeContract;
+completeContract=function(){
+  if(activeMode==='survival'){
+    if(lastCompletedSurvivalWave===modeWave)return;
+    lastCompletedSurvivalWave=modeWave;
+  }
+  waveSafeComplete();
+};
+const waveSafeExit=exitToMenu;
+exitToMenu=function(){lastCompletedSurvivalWave=0;waveSafeExit();};
+
 // Hitman contracts use a dense crowd: the original six contacts remain, and
 // these additional rivals make the target identification problem meaningful.
 const crowdHitmanBegin=beginContract;
